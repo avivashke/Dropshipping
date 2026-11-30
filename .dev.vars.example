@@ -1,0 +1,12 @@
+# Copy to .dev.vars to run the Worker locally with `bunx wrangler dev`.
+# These are only for `wrangler dev` — `next dev` reads .env.local instead.
+# Never commit .dev.vars.
+
+NEXT_PUBLIC_SITE_URL=http://127.0.0.1:8787
+
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+DOWNLOAD_SECRET=
+RESEND_API_KEY=
+RESEND_FROM="Quietfold <hello@quietfold.co>"
+ADMIN_TOKEN=

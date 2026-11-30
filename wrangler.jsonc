@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "quietfold",
+  "main": ".open-next/worker.js",
+  "upload_source_maps": true,
+  "compatibility_date": "2026-11-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true
+  }
+  // Add your custom domain once the DNS is on Cloudflare:
+  // "routes": [{ "pattern": "quietfold.co", "custom_domain": true }]
+  //
+  // Public runtime values (here or as repo variables in CI):
+  // "vars": { "NEXT_PUBLIC_SITE_URL": "https://quietfold.co" }
+  //
+  // Secrets are NOT stored here. Set them once with:
+  //   bunx wrangler secret put STRIPE_SECRET_KEY
+  //   bunx wrangler secret put STRIPE_WEBHOOK_SECRET
+  //   bunx wrangler secret put DOWNLOAD_SECRET
+  //   bunx wrangler secret put RESEND_API_KEY
+  //   bunx wrangler secret put ADMIN_TOKEN
+}
