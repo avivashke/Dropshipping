@@ -107,6 +107,20 @@ NEXT_PUBLIC_POSTHOG_KEY=phc_...
 
 ---
 
+### 3.7 סוכן תמיכה — AgentMail
+```
+AGENTMAIL_API_KEY=am_...
+AGENTMAIL_WEBHOOK_SECRET=whsec_...
+```
+1. console.agentmail.to → API Keys → צור מפתח → `AGENTMAIL_API_KEY`.
+2. הרץ את האתר, ופתח `/api/agentmail/inbox?key=ADMIN_TOKEN` — הפעם הראשונה יוצרת את תיבת התמיכה ומחזירה את הכתובת שלה.
+3. Console → Webhooks → צור Webhook אל `https://<הדומיין שלך>/api/agentmail/webhook` עם האירוע `message.received`, והעתק את ה‑secret שמתחיל ב‑`whsec_` אל `AGENTMAIL_WEBHOOK_SECRET`.
+4. שלח מייל לכתובת התיבה ובדוק שהתשובה מגיעה. בלי ה‑secret הזה ה‑endpoint מחזיר 503, וזה מכוון — אין תשובות מזויפות.
+
+התשובות מבוססות חוקים (החזר, קישור שפג תוקפו, הדפסה, מיסים, Goodnotes) ואינן מריצות את תוכן המייל כפקודה. `/launch` מציג את מצב החיבור.
+
+---
+
 ## 4. לפני עלייה — 20 דקות בדיקה
 
 ```bash
@@ -221,6 +235,8 @@ src/lib/pdf/              מנוע יצירת ה‑PDF (מודפס, A4+Letter)
 src/lib/checkout.ts       Stripe + Lemon Squeezy
 src/lib/token.ts          חתימת קישורי הורדה + אימות webhook
 src/lib/email.ts          מייל מסירה + נרשמים
+src/lib/agentmail.ts      תיבת תמיכה + מענה אוטומטי ללקוחות
+src/app/api/agentmail    webhook חתום + יצירת התיבה
 src/app/api/checkout      יצירת קופה
 src/app/api/stripe/webhook  אישור תשלום + שליחת קבצים
 src/app/api/download      יצירת ה‑PDF בזמן אמת לקישור חתום

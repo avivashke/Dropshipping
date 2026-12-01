@@ -110,3 +110,56 @@ export async function verifyStripeSignature(payload: string, header: string | nu
   for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
   return diff === 0;
 }
+
+/**
+ * AgentMail (via Svix) signs with `svix-id`, `svix-timestamp` and
+ * `svix-signature`: base64 HMAC-SHA256 over `<id>.<timestamp>.<raw body>`,
+ * keyed with the base64 part of the `whsec_` secret. Web Crypto keeps this
+ * working on Workers, next to the Stripe check above.
+ */
+export async function verifyAgentMailSignature(
+  payload: string,
+  headers: Headers,
+  webhookSecret: string,
+): Promise<boolean> {
+  const id = headers.get("svix-id");
+  const timestamp = headers.get("svix-timestamp");
+  const header = headers.get("svix-signature");
+  if (!id || !timestamp || !header) return false;
+
+  const seconds = Number(timestamp);
+  if (!Number.isFinite(seconds) || Math.abs(Date.now() / 1000 - seconds) > 300) return false;
+
+  let keyBytes: Uint8Array<ArrayBuffer>;
+  try {
+    keyBytes = unb64url(webhookSecret.replace(/^whsec_/, ""));
+  } catch {
+    return false;
+  }
+
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, [
+    "sign",
+  ]);
+  const expected = new Uint8Array(
+    await crypto.subtle.sign("HMAC", key, enc.encode(`${id}.${timestamp}.${payload}`)),
+  );
+
+  for (const candidate of header.split(" ")) {
+    const [version, value] = candidate.split(",");
+    if (version !== "v1" || !value) continue;
+
+    let received: Uint8Array<ArrayBuffer>;
+    try {
+      received = unb64url(value);
+    } catch {
+      continue;
+    }
+    if (received.length !== expected.length) continue;
+
+    let diff = 0;
+    for (let i = 0; i < expected.length; i++) diff |= expected[i] ^ received[i];
+    if (diff === 0) return true;
+  }
+
+  return false;
+}

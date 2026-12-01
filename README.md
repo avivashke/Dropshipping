@@ -33,6 +33,8 @@ bunx wrangler secret put STRIPE_SECRET_KEY
 bunx wrangler secret put STRIPE_WEBHOOK_SECRET
 bunx wrangler secret put DOWNLOAD_SECRET
 bunx wrangler secret put RESEND_API_KEY
+bunx wrangler secret put AGENTMAIL_API_KEY
+bunx wrangler secret put AGENTMAIL_WEBHOOK_SECRET
 bunx wrangler secret put ADMIN_TOKEN
 bun run cf:deploy
 ```
@@ -57,5 +59,8 @@ Full walkthrough (accounts, tax, launch plan) in **[docs/LAUNCH.md](docs/LAUNCH.
 | `src/app/api/checkout` | create a checkout session |
 | `src/app/api/stripe/webhook` | confirm payment, email the files |
 | `src/app/api/download` | build and serve the PDF for a signed link |
+| `src/lib/agentmail.ts` | support inbox, automatic answers to replies |
+| `src/app/api/agentmail/webhook` | signature-verified reply webhook |
+| `src/app/api/agentmail/inbox` | owner-only setup: create the support inbox |
 | `src/app/launch` | owner-only connection checklist (`?key=ADMIN_TOKEN`) |
 | `src/lib/site.ts` | brand copy, FAQ, business details |

@@ -13,6 +13,7 @@
     "cf:types": "wrangler types"
   },
   "dependencies": {
+    "agentmail": "^0.5.54",
     "next": "^15.5.0",
     "pdf-lib": "^1.17.1",
     "react": "^19.1.0",

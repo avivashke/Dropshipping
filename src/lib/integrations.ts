@@ -45,6 +45,16 @@ export function hasEmail(): boolean {
   return Boolean(process.env.RESEND_API_KEY);
 }
 
+/** The support agent's own inbox; set AGENTMAIL_API_KEY to turn it on. */
+export function hasAgentMail(): boolean {
+  return Boolean(process.env.AGENTMAIL_API_KEY);
+}
+
+/** Without the signing secret the reply webhook stays closed (503). */
+export function hasAgentMailWebhook(): boolean {
+  return Boolean(process.env.AGENTMAIL_API_KEY && process.env.AGENTMAIL_WEBHOOK_SECRET);
+}
+
 export function analyticsConfig() {
   return {
     ga: process.env.NEXT_PUBLIC_GA_ID || "",
@@ -85,6 +95,17 @@ export function integrationStatus() {
       note: hasEmail()
         ? "Receipts and download links are emailed to buyers."
         : "Off: buyers still get their links on the confirmation page, but no email is sent.",
+    },
+    {
+      name: "Support agent",
+      mode: hasAgentMailWebhook() ? "agentmail" : hasAgentMail() ? "inbox only" : "off",
+      ready: hasAgentMailWebhook(),
+      vars: ["AGENTMAIL_API_KEY", "AGENTMAIL_WEBHOOK_SECRET"],
+      note: hasAgentMailWebhook()
+        ? "Customer replies are answered from the store's own inbox via /api/agentmail/webhook."
+        : hasAgentMail()
+          ? "Inbox and sending are live; add AGENTMAIL_WEBHOOK_SECRET to answer replies automatically."
+          : "Off: replies to receipts land in a normal mailbox. Add an AgentMail key and webhook secret to answer them automatically.",
     },
     {
       name: "Download signing",
