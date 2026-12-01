@@ -11,12 +11,14 @@
   },
   "observability": {
     "enabled": true
+  },
+  // The live origin: used for download links, emails and the sitemap.
+  // Change this to https://quietfold.co when the domain is connected.
+  "vars": {
+    "NEXT_PUBLIC_SITE_URL": "https://quietfold.avivashke95.workers.dev"
   }
   // Add your custom domain once the DNS is on Cloudflare:
   // "routes": [{ "pattern": "quietfold.co", "custom_domain": true }]
-  //
-  // Public runtime values (here or as repo variables in CI):
-  // "vars": { "NEXT_PUBLIC_SITE_URL": "https://quietfold.co" }
   //
   // Secrets are NOT stored here. Set them once with:
   //   bunx wrangler secret put STRIPE_SECRET_KEY
