@@ -1,31 +1,77 @@
-# Quietfold
+# Quietfold — Digital Printable Planner Storefront
 
-A complete digital-product store: undated printable planners sold as instant PDF downloads.
-Storefront, cart, checkout, order delivery and legal pages are built; only payment/email keys are missing.
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Cloudflare%20Workers-F38020?style=flat-square&logo=cloudflare&logoColor=white)](https://quietfold.avivashke95.workers.dev)
+[![Next.js](https://img.shields.io/badge/Next.js-15%20App%20Router-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-OpenNext%20Workers-F38020?style=flat-square&logo=cloudflare&logoColor=white)](https://opennext.js.org/cloudflare)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](./LICENSE)
 
-**Niche:** printable planners (zero inventory, global delivery, minimal regulatory surface).
-**Stack:** Next.js 15 (App Router, TypeScript, Tailwind v4) · PDF generated on demand with `pdf-lib` · Cloudflare Workers via `@opennextjs/cloudflare`.
+A production-ready digital commerce platform for undated printable planners delivered as on-demand, cryptographically signed PDF downloads. Built with **Next.js 15**, **TypeScript**, **Tailwind CSS v4**, and **`pdf-lib`**, deployed edge-natively on **Cloudflare Workers** via `@opennextjs/cloudflare`.
 
-## Quick start
+**Live Storefront:** [quietfold.avivashke95.workers.dev](https://quietfold.avivashke95.workers.dev)
+
+---
+
+## Key Features
+
+- **Dynamic On-Demand PDF Engine (`src/lib/pdf/`):** Generates print-ready planners in both **A4** and **US Letter** formats directly at the edge using `pdf-lib` — zero pre-rendered file storage required.
+- **End-to-End Commerce Flow:** Full catalog, product pages, cart, checkout abstraction (Stripe & Lemon Squeezy), signed HMAC download tokens (`src/lib/token.ts`), webhook verification, and legal/FAQ pages.
+- **Zero-Key Demo Checkout Mode:** Out of the box (without payment keys), the storefront runs a full demo checkout that generates and delivers real printable PDFs end-to-end.
+- **Automated Support Inbox (`src/lib/agentmail.ts`):** Integrates AgentMail webhooks with signature verification for automated customer reply handling.
+- **Automated Edge CI/CD:** Pushes to `main` deploy automatically to Cloudflare Workers via `.github/workflows/deploy.yml`.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Framework | Next.js 15 (App Router), React 19, TypeScript 5.8 |
+| Styling | Tailwind CSS v4 |
+| PDF Generation | `pdf-lib` (dynamic A4 & US Letter layouts) |
+| Edge Runtime | Cloudflare Workers via `@opennextjs/cloudflare` |
+| Commerce & Comms | Stripe / Lemon Squeezy webhooks, Resend, AgentMail |
+
+---
+
+## Project Structure
+
+| Path | Purpose |
+| --- | --- |
+| `src/lib/catalog.ts` | Product catalog, pricing, and cart totals |
+| `src/lib/pdf/` | Programmatic printable PDF generator (A4 + US Letter) |
+| `src/lib/checkout.ts` | Stripe & Lemon Squeezy checkout provider integration |
+| `src/lib/token.ts` | Cryptographically signed download tokens & webhook verification |
+| `src/app/api/checkout` | Checkout session creation endpoint |
+| `src/app/api/stripe/webhook` | Payment confirmation & fulfillment email trigger |
+| `src/app/api/download` | Token-verified on-demand PDF streaming endpoint |
+| `src/lib/agentmail.ts` | Automated support inbox & reply logic |
+| `src/app/api/agentmail/*` | Signature-verified reply webhook & owner inbox setup |
+| `src/app/launch` | Owner-only deployment & launch checklist (`?key=ADMIN_TOKEN`) |
+
+---
+
+## Local Development
 
 ```bash
 bun install
-cp .env.example .env.local   # optional — without keys the store runs in demo checkout mode
-bun run dev                  # http://127.0.0.1:3000
+cp .env.example .env.local       # Optional — demo checkout mode works without keys
+bun run dev                      # http://127.0.0.1:3000
 ```
 
-Demo mode completes a purchase without charging a card and hands over real, generated PDFs — the
-whole delivery path can be tested before any account exists.
-
-## Run it exactly as Cloudflare will
+### Run on Local Cloudflare `workerd` Runtime
 
 ```bash
 bun run cf:build
-cp .dev.vars.example .dev.vars   # local Worker env
-bunx wrangler dev --port 8787    # workerd, same runtime as production
+cp .dev.vars.example .dev.vars
+bunx wrangler dev --port 8787
 ```
 
-## Deploy to Cloudflare
+---
+
+## Deployment (Cloudflare Workers)
+
+Configure production secrets once and deploy via OpenNext:
 
 ```bash
 bunx wrangler login
@@ -39,28 +85,10 @@ bunx wrangler secret put ADMIN_TOKEN
 bun run cf:deploy
 ```
 
-Set `NEXT_PUBLIC_SITE_URL` to the final origin before building (public values are inlined at build
-time), add the custom domain in `wrangler.jsonc`, and point the Stripe webhook at
-`https://<your-domain>/api/stripe/webhook`.
+Set `NEXT_PUBLIC_SITE_URL` to your production origin before building and point your Stripe webhook to `https://<your-domain>/api/stripe/webhook`.
 
-Pushes to `main` deploy automatically through `.github/workflows/deploy.yml` once
-`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set as repository secrets.
+---
 
-Full walkthrough (accounts, tax, launch plan) in **[docs/LAUNCH.md](docs/LAUNCH.md)** — in Hebrew.
+## License
 
-## Where things live
-
-| Path | What |
-| --- | --- |
-| `src/lib/catalog.ts` | products, prices, cart totals |
-| `src/lib/pdf/` | the printable PDF engine (A4 + US Letter) |
-| `src/lib/checkout.ts` | Stripe and Lemon Squeezy checkout |
-| `src/lib/token.ts` | signed download links, webhook signature checks |
-| `src/app/api/checkout` | create a checkout session |
-| `src/app/api/stripe/webhook` | confirm payment, email the files |
-| `src/app/api/download` | build and serve the PDF for a signed link |
-| `src/lib/agentmail.ts` | support inbox, automatic answers to replies |
-| `src/app/api/agentmail/webhook` | signature-verified reply webhook |
-| `src/app/api/agentmail/inbox` | owner-only setup: create the support inbox |
-| `src/app/launch` | owner-only connection checklist (`?key=ADMIN_TOKEN`) |
-| `src/lib/site.ts` | brand copy, FAQ, business details |
+This project is licensed under the [MIT License](./LICENSE).
