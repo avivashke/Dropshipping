@@ -6,8 +6,9 @@ import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { CartDrawer } from "@/components/cart-drawer";
 import { Analytics } from "@/components/analytics";
+import { IonBlinkScript } from "@/components/ionblink";
 import { SITE } from "@/lib/site";
-import { siteUrl } from "@/lib/integrations";
+import { analyticsConfig, siteUrl } from "@/lib/integrations";
 
 const display = Fraunces({
   subsets: ["latin"],
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <CartDrawer />
         </CartProvider>
         <Analytics />
+        <IonBlinkScript siteKey={analyticsConfig().ionblink} />
       </body>
     </html>
   );

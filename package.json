@@ -10,7 +10,9 @@
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "opennextjs-cloudflare build && wrangler dev --port 8787",
     "cf:deploy": "opennextjs-cloudflare deploy",
-    "cf:types": "wrangler types"
+    "cf:types": "wrangler types",
+    "pins": "bun scripts/pins.ts",
+    "ops": "bun scripts/ops.ts"
   },
   "dependencies": {
     "agentmail": "^0.5.54",

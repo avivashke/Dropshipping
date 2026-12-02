@@ -100,13 +100,16 @@ export default async function LaunchPage({
         <div className="card p-5">
           <p className="text-sm font-semibold text-ink">Webhook endpoint</p>
           <p className="mt-1 break-all text-xs text-muted">{siteUrl()}/api/stripe/webhook</p>
-          <p className="mt-2 text-xs text-muted">Subscribe to <code>checkout.session.completed</code>.</p>
+          <p className="mt-1 break-all text-xs text-muted">{siteUrl()}/api/polar/webhook</p>
+          <p className="mt-2 text-xs text-muted">
+            Stripe: <code>checkout.session.completed</code> · Polar: <code>order.paid</code>
+          </p>
         </div>
         <div className="card p-5">
           <p className="text-sm font-semibold text-ink">Checkout mode</p>
           <p className="mt-1 text-xs text-muted">
             {mode === "demo"
-              ? "Demo — no payment is taken. Set STRIPE_SECRET_KEY (or Lemon Squeezy keys) to go live."
+              ? "Demo — no payment is taken. Set STRIPE_SECRET_KEY or POLAR_ACCESS_TOKEN to go live."
               : `Live via ${mode}. Do one real test purchase with a low-value cart before advertising.`}
           </p>
         </div>

@@ -1,5 +1,12 @@
 import { getProduct, type CartLine } from "./catalog";
-import { checkoutMode, lemonVariantId, siteUrl, stripePriceId } from "./integrations";
+import {
+  checkoutMode,
+  lemonVariantId,
+  polarProductId,
+  polarServer,
+  siteUrl,
+  stripePriceId,
+} from "./integrations";
 
 export type CheckoutResult = { url: string; provider: string } | { error: string };
 
@@ -82,8 +89,46 @@ export async function createCheckout(lines: Line[], origin?: string): Promise<Ch
     return { url: data.url, provider: "stripe" };
   }
 
-  // Lemon Squeezy: merchant of record. One variant per checkout, so the
-  // bundle is the multi-product path (their API takes a single variant).
+  // Polar: merchant of record. A checkout takes one product, so a multi-item
+  // bag is pointed at the Complete Collection (same shape as Lemon Squeezy).
+  if (mode === "polar") {
+    if (lines.length > 1) {
+      return {
+        error:
+          "Polar checkout handles one product at a time — take the Complete Collection to buy everything at once, or switch CHECKOUT_PROVIDER to stripe.",
+      };
+    }
+    const productId = polarProductId(lines[0].slug);
+    if (!productId) {
+      return {
+        error: `Missing POLAR_PRODUCT_${lines[0].slug.toUpperCase().replace(/-/g, "_")} for this product. Run: bun run ops payments polar`,
+      };
+    }
+
+    const response = await fetch(`${polarServer()}/v1/checkouts`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${process.env.POLAR_ACCESS_TOKEN}`,
+      },
+      body: JSON.stringify({
+        products: [productId],
+        success_url: `${base}/checkout/success?polar=1&checkout_id={CHECKOUT_ID}`,
+        metadata: { order: id, items: JSON.stringify(lines) },
+        allow_discount_codes: true,
+      }),
+    });
+    const data = (await response.json()) as { url?: string; detail?: unknown };
+    if (!response.ok || !data.url) {
+      console.error("polar_checkout_failed", response.status, data?.detail);
+      return { error: "Payment provider error. Please try again." };
+    }
+    return { url: data.url.replace("%7BCHECKOUT_ID%7D", "{CHECKOUT_ID}"), provider: "polar" };
+  }
+
+  // Lemon Squeezy (legacy): they stopped taking new stores in November 2026
+  // and stop processing on 31 March 2027. Kept only for existing accounts.
   if (lines.length > 1) {
     return {
       error:

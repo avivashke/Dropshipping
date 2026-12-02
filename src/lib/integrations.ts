@@ -1,4 +1,4 @@
-export type CheckoutMode = "stripe" | "lemonsqueezy" | "demo";
+export type CheckoutMode = "stripe" | "polar" | "lemonsqueezy" | "demo";
 
 export function siteUrl(): string {
   const raw =
@@ -32,11 +32,25 @@ export function hasLemonSqueezy(): boolean {
   return Boolean(process.env.LEMONSQUEEZY_API_KEY && process.env.LEMONSQUEEZY_STORE_ID);
 }
 
+/** Polar is the merchant of record: they collect and remit VAT / sales tax. */
+export function hasPolar(): boolean {
+  return Boolean(process.env.POLAR_ACCESS_TOKEN);
+}
+
+/** Sandbox for testing, production by default. */
+export function polarServer(): string {
+  return (process.env.POLAR_ENVIRONMENT || "").trim().toLowerCase() === "sandbox"
+    ? "https://sandbox-api.polar.sh"
+    : "https://api.polar.sh";
+}
+
 export function checkoutMode(): CheckoutMode {
   const preferred = (process.env.CHECKOUT_PROVIDER || "").trim().toLowerCase();
   if (preferred === "stripe") return hasStripe() ? "stripe" : "demo";
+  if (preferred === "polar") return hasPolar() ? "polar" : "demo";
   if (preferred === "lemonsqueezy") return hasLemonSqueezy() ? "lemonsqueezy" : "demo";
   if (hasStripe()) return "stripe";
+  if (hasPolar()) return "polar";
   if (hasLemonSqueezy()) return "lemonsqueezy";
   return "demo";
 }
@@ -61,6 +75,7 @@ export function analyticsConfig() {
     metaPixel: process.env.NEXT_PUBLIC_META_PIXEL_ID || "",
     posthogKey: process.env.NEXT_PUBLIC_POSTHOG_KEY || "",
     posthogHost: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
+    ionblink: process.env.NEXT_PUBLIC_IONBLINK_KEY || "",
   };
 }
 
@@ -68,6 +83,10 @@ const keyFor = (slug: string) => slug.toUpperCase().replace(/-/g, "_");
 
 export function stripePriceId(slug: string): string | undefined {
   return process.env[`STRIPE_PRICE_${keyFor(slug)}`] || undefined;
+}
+
+export function polarProductId(slug: string): string | undefined {
+  return process.env[`POLAR_PRODUCT_${keyFor(slug)}`] || undefined;
 }
 
 export function lemonVariantId(slug: string): string | undefined {
@@ -81,11 +100,13 @@ export function integrationStatus() {
       name: "Checkout",
       mode: checkoutMode(),
       ready: checkoutMode() !== "demo",
-      vars: ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "LEMONSQUEEZY_API_KEY", "LEMONSQUEEZY_STORE_ID"],
+      vars: ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "POLAR_ACCESS_TOKEN", "POLAR_WEBHOOK_SECRET"],
       note:
         checkoutMode() === "demo"
           ? "Demo mode: orders complete without charging and the delivery flow is fully exercised."
-          : "Live checkout is configured.",
+          : checkoutMode() === "polar"
+            ? "Live via Polar — merchant of record, so VAT and sales tax are remitted for you."
+            : "Live checkout is configured.",
     },
     {
       name: "Order email",
@@ -120,6 +141,13 @@ export function integrationStatus() {
       ready: Boolean(analyticsConfig().ga || analyticsConfig().posthogKey || analyticsConfig().metaPixel),
       vars: ["NEXT_PUBLIC_GA_ID", "NEXT_PUBLIC_POSTHOG_KEY", "NEXT_PUBLIC_META_PIXEL_ID"],
       note: "Page views and checkout events are sent only to the tags you configure.",
+    },
+    {
+      name: "IonBlink",
+      mode: analyticsConfig().ionblink ? "on" : "off",
+      ready: Boolean(analyticsConfig().ionblink),
+      vars: ["NEXT_PUBLIC_IONBLINK_KEY"],
+      note: "Sessions, replays and UX issues. Inputs stay masked; buyers are named by order reference.",
     },
     {
       name: "Canonical URL",

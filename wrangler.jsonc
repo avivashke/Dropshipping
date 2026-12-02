@@ -15,7 +15,11 @@
   // The live origin: used for download links, emails and the sitemap.
   // Change this to https://quietfold.co when the domain is connected.
   "vars": {
-    "NEXT_PUBLIC_SITE_URL": "https://quietfold.avivashke95.workers.dev"
+    "NEXT_PUBLIC_SITE_URL": "https://quietfold.avivashke95.workers.dev",
+    // The AgentMail inbox the store answers customer mail from.
+    "AGENTMAIL_INBOX": "aviv-3162@agentmail.to",
+    // IonBlink public key (ib_pk_…) — public by design. Empty turns the SDK off.
+    "NEXT_PUBLIC_IONBLINK_KEY": ""
   }
   // Add your custom domain once the DNS is on Cloudflare:
   // "routes": [{ "pattern": "quietfold.co", "custom_domain": true }]

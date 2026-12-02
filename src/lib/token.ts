@@ -163,3 +163,59 @@ export async function verifyAgentMailSignature(
 
   return false;
 }
+
+/**
+ * Polar signs with the Standard Webhooks headers: `webhook-id`,
+ * `webhook-timestamp` and `webhook-signature` (`v1,<base64 HMAC>` over
+ * `<id>.<timestamp>.<raw body>`). Secrets created after 8 Sep 2026 are
+ * Standard Webhooks (`whsec_…`, key = base64 part); older ones key the raw
+ * string. Both are tried so an existing endpoint keeps working.
+ */
+export async function verifyPolarSignature(
+  payload: string,
+  headers: Headers,
+  webhookSecret: string,
+): Promise<boolean> {
+  const id = headers.get("webhook-id");
+  const timestamp = headers.get("webhook-timestamp");
+  const header = headers.get("webhook-signature");
+  if (!id || !timestamp || !header) return false;
+
+  const seconds = Number(timestamp);
+  if (!Number.isFinite(seconds) || Math.abs(Date.now() / 1000 - seconds) > 300) return false;
+
+  const keys: BufferSource[] = [enc.encode(webhookSecret)];
+  try {
+    keys.unshift(unb64url(webhookSecret.replace(/^whsec_/, "")));
+  } catch {
+    // Not base64 — the raw key alone will have to do.
+  }
+
+  const signed = enc.encode(`${id}.${timestamp}.${payload}`);
+
+  for (const keyBytes of keys) {
+    const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, [
+      "sign",
+    ]);
+    const expected = new Uint8Array(await crypto.subtle.sign("HMAC", key, signed));
+
+    for (const candidate of header.split(" ")) {
+      const [version, value] = candidate.split(",");
+      if (version !== "v1" || !value) continue;
+
+      let received: Uint8Array<ArrayBuffer>;
+      try {
+        received = unb64url(value);
+      } catch {
+        continue;
+      }
+      if (received.length !== expected.length) continue;
+
+      let diff = 0;
+      for (let i = 0; i < expected.length; i++) diff |= expected[i] ^ received[i];
+      if (diff === 0) return true;
+    }
+  }
+
+  return false;
+}

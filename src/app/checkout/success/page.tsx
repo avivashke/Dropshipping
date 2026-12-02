@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckoutSuccess } from "@/components/checkout-success";
+import { IonBlinkIdentify } from "@/components/ionblink";
 import { formatMoney, getProduct, type Product } from "@/lib/catalog";
 import { downloadUrlFor } from "@/lib/token";
-import { hasStripe, originFromHeaders, siteUrl } from "@/lib/integrations";
+import { hasPolar, hasStripe, originFromHeaders, polarServer, siteUrl } from "@/lib/integrations";
 import { headers } from "next/headers";
 import { SITE } from "@/lib/site";
 
@@ -17,6 +18,8 @@ type Search = {
   demo?: string;
   items?: string;
   ls?: string;
+  polar?: string;
+  checkout_id?: string;
 };
 
 async function loadStripeOrder(sessionId: string): Promise<{ paid: boolean; products: Product[]; total: number } | null> {
@@ -53,12 +56,48 @@ async function loadStripeOrder(sessionId: string): Promise<{ paid: boolean; prod
   }
 }
 
+async function loadPolarOrder(
+  checkoutId: string,
+): Promise<{ paid: boolean; products: Product[]; total: number } | null> {
+  if (!hasPolar()) return null;
+  try {
+    const response = await fetch(`${polarServer()}/v1/checkouts/${encodeURIComponent(checkoutId)}`, {
+      headers: { Authorization: `Bearer ${process.env.POLAR_ACCESS_TOKEN}`, Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const checkout = (await response.json()) as {
+      status?: string;
+      total_amount?: number;
+      metadata?: { items?: string };
+    };
+    const slugs = (() => {
+      try {
+        return (JSON.parse(checkout.metadata?.items || "[]") as { slug: string }[]).map((line) => line.slug);
+      } catch {
+        return [];
+      }
+    })();
+    const products = slugs
+      .map((slug) => getProduct(slug))
+      .filter((product): product is Product => Boolean(product));
+    return {
+      paid: checkout.status === "succeeded",
+      products,
+      total: checkout.total_amount ?? products.reduce((sum, product) => sum + product.price, 0),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export default async function SuccessPage({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
   const origin = originFromHeaders(await headers());
   const isDemo = params.demo === "1";
   const isLemon = params.ls === "1";
-  const orderRef = params.session_id || `demo_${Date.now().toString(36)}`;
+  const isPolar = params.polar === "1";
+  const orderRef = params.session_id || params.checkout_id || `demo_${Date.now().toString(36)}`;
 
   let products: Product[] = [];
   let total = 0;
@@ -73,6 +112,13 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
     paid = true;
   } else if (params.session_id) {
     const order = await loadStripeOrder(params.session_id);
+    if (order) {
+      products = order.products;
+      total = order.total;
+      paid = order.paid;
+    }
+  } else if (isPolar && params.checkout_id) {
+    const order = await loadPolarOrder(params.checkout_id);
     if (order) {
       products = order.products;
       total = order.total;
@@ -93,6 +139,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
   return (
     <section className="wrap max-w-3xl pt-14 pb-24">
       <CheckoutSuccess total={total} />
+      {paid ? <IonBlinkIdentify user={{ id: orderRef }} /> : null}
 
       {isDemo ? (
         <p className="mb-6 rounded-lg border border-clay/30 bg-clay/10 px-4 py-3 text-xs text-clay">
@@ -135,6 +182,13 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
           {isLemon ? (
             <p className="mt-6 rounded-lg bg-cream px-4 py-3 text-xs text-muted">
               Lemon Squeezy will also email you a receipt with the files attached to that order.
+            </p>
+          ) : null}
+
+          {isPolar ? (
+            <p className="mt-6 rounded-lg bg-cream px-4 py-3 text-xs text-muted">
+              Polar is the seller of record for this order, so your receipt and any VAT invoice come from
+              them — and the same links are on their way to your inbox.
             </p>
           ) : null}
 

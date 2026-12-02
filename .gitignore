@@ -16,3 +16,6 @@ next-env.d.ts
 .wrangler
 .dev.vars.*
 !.dev.vars.example
+
+# local ops state: pin queue, drip log, reports
+data/

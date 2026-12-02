@@ -5,6 +5,12 @@ import { SITE } from "./site";
 const INBOX_NAME = "Quietfold support";
 const INBOX_USERNAME = "quietfold";
 const REPLIED_LABEL = "quietfold-replied";
+const WEBHOOK_CLIENT_ID = "quietfold-support-webhook";
+
+/** The address in AGENTMAIL_INBOX, lowercased. Empty = create one on first use. */
+function configuredInbox(): string {
+  return (process.env.AGENTMAIL_INBOX || "").trim().toLowerCase();
+}
 
 /** Server-only AgentMail client. Null when AGENTMAIL_API_KEY is not set. */
 export function agentMailClient(): AgentMailClient | null {
@@ -23,11 +29,19 @@ export async function ensureSupportInbox(): Promise<SupportInbox | null> {
   const client = agentMailClient();
   if (!client) return null;
 
+  const wanted = configuredInbox();
   const { inboxes } = await client.inboxes.list({ limit: 100 });
-  const existing =
-    inboxes.find((inbox) => inbox.displayName === INBOX_NAME) ??
-    inboxes.find((inbox) => inbox.email.startsWith(`${INBOX_USERNAME}@`));
+  const existing = wanted
+    ? inboxes.find((inbox) => inbox.email.toLowerCase() === wanted)
+    : inboxes.find((inbox) => inbox.displayName === INBOX_NAME) ??
+      inboxes.find((inbox) => inbox.email.startsWith(`${INBOX_USERNAME}@`));
   if (existing) return { inboxId: existing.inboxId, email: existing.email };
+
+  if (wanted) {
+    throw new Error(
+      `AGENTMAIL_INBOX is ${wanted}, but this AgentMail account has no such inbox — fix the address or create the inbox in the console.`,
+    );
+  }
 
   const created = await client.inboxes.create({
     username: INBOX_USERNAME,
@@ -35,6 +49,51 @@ export async function ensureSupportInbox(): Promise<SupportInbox | null> {
     clientId: "quietfold-support-inbox",
   });
   return { inboxId: created.inboxId, email: created.email };
+}
+
+export type SupportWebhook = {
+  webhookId: string;
+  url: string;
+  secret: string;
+  enabled: boolean;
+  created: boolean;
+};
+
+/**
+ * Registers the reply webhook once and returns its signing secret, so turning
+ * on automatic answers is one request instead of a console copy-paste. The
+ * address points at NEXT_PUBLIC_SITE_URL, never at the request's own host.
+ */
+export async function ensureReplyWebhook(): Promise<SupportWebhook | null> {
+  if (!hasAgentMail()) return null;
+  const client = agentMailClient();
+  if (!client) return null;
+
+  const url = `${siteUrl()}/api/agentmail/webhook`;
+  const { webhooks } = await client.webhooks.list({ limit: 100 });
+  const existing = webhooks.find((hook) => hook.url === url);
+  if (existing) {
+    return {
+      webhookId: existing.webhookId,
+      url: existing.url,
+      secret: existing.secret,
+      enabled: existing.enabled,
+      created: false,
+    };
+  }
+
+  const created = await client.webhooks.create({
+    url,
+    eventTypes: ["message.received"],
+    clientId: WEBHOOK_CLIENT_ID,
+  });
+  return {
+    webhookId: created.webhookId,
+    url: created.url,
+    secret: created.secret,
+    enabled: created.enabled,
+    created: true,
+  };
 }
 
 export type SupportReply = { text: string; html: string };

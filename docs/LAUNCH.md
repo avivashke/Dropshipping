@@ -30,7 +30,7 @@
 | # | שירות | למה | עלות התחלה |
 |---|---|---|---|
 | 1 | דומיין (`quietfold.co` או דומה) | זהות, מייל, אמינות | ~10–15$ לשנה |
-| 2 | **Lemon Squeezy** *או* **Stripe** | סליקה | 0 (עמלה על מכירה) |
+| 2 | **Polar** (Merchant of Record) *או* **Stripe** | סליקה | 0 (עמלה על מכירה) |
 | 3 | **Resend** | שליחת קישורי ההורדה במייל | חינם עד 3,000 מייל בחודש |
 | 4 | אחסון (Freebuff Sites / Cloudflare) | אתר + פונקציות | חינם–20$ |
 | 5 | GA4 / Meta Pixel / PostHog | מדידת מכירות ופרסום | חינם |
@@ -38,7 +38,9 @@
 
 ### איזה סליקה לבחור — ההחלטה החשובה ביותר
 
-**Lemon Squeezy (Merchant of Record) — מומלץ אם אתה מוכר גלובלית בלי ישות עסקית מורכבת.**
+> **עדכון דצמבר 2026:** Lemon Squeezy סגור להרשמה חדשה מאז 16.11.2026 ומפסיק לעבד תשלומים ב‑31.3.2027. אל תתחיל שם. ה‑Merchant of Record שפתוח להרשמה הוא **Polar**, והאתר כבר תומך בו (`/api/polar/webhook`).
+
+**Polar (Merchant of Record) — מומלץ אם אתה מוכר גלובלית בלי ישות עסקית מורכבת.**
 הם המוכר החוקי מול הלקוח: הם מחשבים ומשלמים מע"מ/מס מכירות בכל מדינה, מנפיקים קבלות, מטפלים בהחזרים ובחיובים חוזרים, ומעבירים לך תשלום נטו. אתה כמעט לא נוגע ב‑VAT של האיחוד האירופי, בריטניה, או מסי מדינות בארה"ב. זה מוריד דרמטית את הסיכון הרגולטורי שהצבת בראש סדר העדיפויות. החיסרון: עמלה גבוהה יותר, והם מציגים את עצמם בקופה.
 
 **Stripe — מומלץ אם יש לך ישות עסקית ואתה מוכן להתמודד עם מע"מ במדינות שבהן יש לך לקוחות.**
@@ -61,7 +63,7 @@ NEXT_PUBLIC_SITE_URL=https://quietfold.co
 ### 3.2 סליקה — Stripe
 1. צור חשבון ב‑dashboard.stripe.com והפעל תשלומים.
 2. דף ה‑API keys → העתק את ה‑**Secret key** אל `STRIPE_SECRET_KEY`.
-3. Developers → Webhooks → Add endpoint:
+3. Developers → Webhooks → Add endpoint (או פשוט `bun run ops payments stripe` — הוא יוצר את ה‑endpoint ושומר את הסוד ב‑`.env.local`):
    - URL: `https://<הדומיין שלך>/api/stripe/webhook`
    - Event: `checkout.session.completed`
 4. העתק את ה‑**Signing secret** אל `STRIPE_WEBHOOK_SECRET`.
@@ -69,17 +71,19 @@ NEXT_PUBLIC_SITE_URL=https://quietfold.co
 
 אופציונלי: ליצור Price קבוע לכל מוצר ב‑Stripe ולהזין `STRIPE_PRICE_<SLUG>`. בלי זה, הקופה יוצרת מחיר מהקטלוג — מצוין להשקה.
 
-### 3.3 סליקה — Lemon Squeezy
+### 3.3 סליקה — Polar (Merchant of Record)
 ```
-CHECKOUT_PROVIDER=lemonsqueezy
-LEMONSQUEEZY_API_KEY=...
-LEMONSQUEEZY_STORE_ID=...
-LEMONSQUEEZY_VARIANT_WEEKLY_RESET_PLANNER=...
+CHECKOUT_PROVIDER=polar
+POLAR_ACCESS_TOKEN=polar_oat_...
+POLAR_WEBHOOK_SECRET=whsec_...
 ```
-1. צור Store, וצור Product אחד לכל אחד מ‑6 המוצרים (Variant אחד לכל מוצר, מחיר זהה לקטלוג).
-2. העלה את קובצי ה‑PDF ל‑Files בכל מוצר — זו האספקה שלהם (הם גם שולחים את המייל).
-3. העתק את ה‑Store ID וה‑Variant IDs.
-4. שים לב: ה‑API שלהם מאפשר Variant אחד לקופה. לכן קניות מרובות‑פריטים מופנות לחבילה (Complete Collection). אם אתה מוכר בעיקר את החבילה — זו לא מגבלה אמיתית.
+1. polar.sh → צור Organization → Settings → Organization access tokens → צור טוקן → `POLAR_ACCESS_TOKEN`.
+2. צור Product אחד לכל אחד מ‑6 המוצרים, בשמות שבקטלוג ובמחירים 14/9/12/16/15/39 דולר (Fixed price, One-time).
+3. הרץ `bun run ops payments polar` — הוא קורא את הקטלוג, מתאים כל מוצר ל‑ID של Polar וכותב את `POLAR_PRODUCT_*` ל‑`.env.local` לבד.
+4. Settings → Webhooks → endpoint `https://<הדומיין>/api/polar/webhook`, אירוע `order.paid` → העתק את הסוד ל‑`POLAR_WEBHOOK_SECRET`.
+5. הם המוכר החוקי: גובים מע"מ/מס מכירות בכל מדינה, מנפיקים קבלה, ומעבירים לך נטו. אתה לא נוגע ב‑VAT.
+6. מגבלה: קופה שלהם מכילה מוצר אחד, ולכן עגלה עם כמה פריטים מופנית לחבילה (Complete Collection). זו גם ההצעה הרווחית ביותר, כך שזה לא נזק.
+7. לבדיקות: `POLAR_ENVIRONMENT=sandbox` עובד מול `sandbox-api.polar.sh` בלי כסף אמיתי.
 
 ### 3.4 מייל — Resend
 1. resend.com → API Keys → צור מפתח → `RESEND_API_KEY`.
@@ -110,14 +114,18 @@ NEXT_PUBLIC_POSTHOG_KEY=phc_...
 ### 3.7 סוכן תמיכה — AgentMail
 ```
 AGENTMAIL_API_KEY=am_...
+AGENTMAIL_INBOX=aviv-3162@agentmail.to
 AGENTMAIL_WEBHOOK_SECRET=whsec_...
 ```
-1. console.agentmail.to → API Keys → צור מפתח → `AGENTMAIL_API_KEY`.
-2. הרץ את האתר, ופתח `/api/agentmail/inbox?key=ADMIN_TOKEN` — הפעם הראשונה יוצרת את תיבת התמיכה ומחזירה את הכתובת שלה.
-3. Console → Webhooks → צור Webhook אל `https://<הדומיין שלך>/api/agentmail/webhook` עם האירוע `message.received`, והעתק את ה‑secret שמתחיל ב‑`whsec_` אל `AGENTMAIL_WEBHOOK_SECRET`.
-4. שלח מייל לכתובת התיבה ובדוק שהתשובה מגיעה. בלי ה‑secret הזה ה‑endpoint מחזיר 503, וזה מכוון — אין תשובות מזויפות.
+1. console.agentmail.to → API Keys → צור מפתח → הדבק אותו ב‑`AGENTMAIL_API_KEY` שבקובץ `.env.local` (הקובץ כבר קיים עם הכתובת שלך).
+2. הכתובת שיצרת נמצאת ב‑`AGENTMAIL_INBOX`, וגם ב‑`wrangler.jsonc` → `vars` כדי שהגרסה החיה תדע אותה. בלעדיה האתר ייצור לעצמו תיבה בשם `quietfold@agentmail.to`.
+3. `bun run dev` ואז פתח `http://127.0.0.1:3000/api/agentmail/inbox` — הוא מחזיר את כתובת התיבה, רושם webhook אל `https://<הדומיין>/api/agentmail/webhook` עם האירוע `message.received`, ומחזיר פעם אחת את ה‑secret שלו. אין צורך ליצור webhook ידנית ב‑console.
+4. הדבק את ה‑secret ב‑`AGENTMAIL_WEBHOOK_SECRET` והרץ `bun run ops secrets` — הסודות נדחפים ל‑Worker החי בלי deploy. `bun run ops doctor` אמור להראות את כתובת התיבה ואת ה‑webhook חי.
+5. שלח מייל מהמייל האישי שלך אל `aviv-3162@agentmail.to` ובדוק שהתשובה חוזרת. בלי ה‑secret הזה ה‑endpoint מחזיר 503, וזה מכוון — אין תשובות מזויפות.
 
 התשובות מבוססות חוקים (החזר, קישור שפג תוקפו, הדפסה, מיסים, Goodnotes) ואינן מריצות את תוכן המייל כפקודה. `/launch` מציג את מצב החיבור.
+
+**הערה על הכתובת:** `SITE.supportEmail` באתר הוא `hello@quietfold.co`, וזה עדיין לא מחובר ל‑AgentMail — מייל לשם לא יגיע לשום מקום. חבר את `quietfold.co` ב‑AgentMail (Custom domains) ואז כל מה שנשלח ל‑hello@quietfold.co ייכנס לאותה תיבה, או החלף בינתיים את הכתובת ב‑`src/lib/site.ts` לזו של AgentMail.
 
 ---
 
@@ -238,7 +246,9 @@ src/lib/email.ts          מייל מסירה + נרשמים
 src/lib/agentmail.ts      תיבת תמיכה + מענה אוטומטי ללקוחות
 src/app/api/agentmail    webhook חתום + יצירת התיבה
 src/app/api/checkout      יצירת קופה
-src/app/api/stripe/webhook  אישור תשלום + שליחת קבצים
+src/app/api/polar/webhook   אישור הזמנה ב‑Polar + שליחת קבצים
+src/app/api/stripe/webhook  אישור תשלום ב‑Stripe + שליחת קבצים
+scripts/ops.ts             מערכת ההפעלה: סטטוס, פינים, מיילים, דוחות, פריסה
 src/app/api/download      יצירת ה‑PDF בזמן אמת לקישור חתום
 src/app/launch            לוח מצב החיבורים (מוגן)
 ```
