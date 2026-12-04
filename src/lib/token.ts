@@ -2,8 +2,17 @@ import { siteUrl } from "./integrations";
 
 const enc = new TextEncoder();
 
+const EPHEMERAL_DEV_SECRET = Array.from(crypto.getRandomValues(new Uint8Array(32)))
+  .map((b) => b.toString(16).padStart(2, "0"))
+  .join("");
+
 function secret(): string {
-  return process.env.DOWNLOAD_SECRET || "quietfold-development-secret-change-me";
+  const configured = process.env.DOWNLOAD_SECRET;
+  if (configured && configured.length >= 24) return configured;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("DOWNLOAD_SECRET must be set (>= 24 chars) in production.");
+  }
+  return EPHEMERAL_DEV_SECRET;
 }
 
 export function downloadSecretIsSet(): boolean {

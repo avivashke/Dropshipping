@@ -1,65 +1,32 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LegalPage } from "@/components/legal";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Refunds",
-  description: `The ${30}-day money-back guarantee on Quietfold digital planners, and how to claim it.`,
+  description: `${SITE.guaranteeDays}-day guarantee and Israeli Consumer Protection Law cancellation rules.`,
 };
 
 export default function RefundsPage() {
   return (
-    <LegalPage title="Refunds" updated="30 November 2026">
+    <LegalPage title="Refunds & Cancellation · מדיניות החזרים וביטולים" updated="04 December 2026">
       <section>
-        <h2>The guarantee</h2>
+        <h2>30-Day Money-Back Guarantee</h2>
         <p>
-          If a Quietfold planner is not what you expected, email{" "}
-          <a href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a> within{" "}
-          {SITE.guaranteeDays} days of purchase and we refund the full amount. No questions, no forms,
-          and nothing to send back — there is nothing physical to return.
-        </p>
-        <p>
-          You do not have to delete the files, and we will not ask you to. The refund is simply the end
-          of the arrangement.
+          Email <a href="mailto:avivashke95@gmail.com">avivashke95@gmail.com</a> (or{" "}
+          <a href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a>) within {SITE.guaranteeDays} days of purchase with
+          your order reference (<em>qf_…</em> or <em>cs_…</em>), or use our <Link href="/cancel">online cancellation page</Link>,
+          and we will refund you in full without requiring file deletion.
         </p>
       </section>
 
       <section>
-        <h2>How to ask</h2>
+        <h2>Israeli Consumer Protection Law (§§14ג–14ט &amp; 14ג1)</h2>
         <p>
-          Send one email with your order reference (it looks like <em>qf_…</em> or starts with{" "}
-          <em>cs_</em>, and it is on your receipt) and the email address you used. We reply within one
-          working day and the payment provider returns the money to the original payment method. Card
-          refunds usually appear in three to five working days.
-        </p>
-      </section>
-
-      <section>
-        <h2>Digital content and the right of withdrawal</h2>
-        <p>
-          In the EU and UK, digital content supplied immediately is exempt from the 14-day right of
-          withdrawal once the download has started, provided the buyer gave express consent and
-          acknowledged losing that right — which is what happens at checkout. Our{" "}
-          {SITE.guaranteeDays}-day guarantee deliberately gives you longer than the law requires and
-          applies worldwide.
-        </p>
-      </section>
-
-      <section>
-        <h2>Broken or wrong file</h2>
-        <p>
-          If a file will not open, prints badly or is not the product you ordered, email us and we will
-          send a corrected copy the same day. If we cannot fix it, you get a refund — no time limit on
-          that, because a broken file is our mistake.
-        </p>
-      </section>
-
-      <section>
-        <h2>Before you open a chargeback</h2>
-        <p>
-          A chargeback costs a small store more than the refund does. A single email gets the same
-          result faster, for both of us. If something feels off, write to{" "}
-          <a href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a> first.
+          Transactions may be cancelled within 14 days (or within 4 months for seniors 65+, persons with disabilities, and new
+          immigrants under §14ג1). Although digital PDF downloads begin immediately upon checkout confirmation (Reg. 6(a)(8)),
+          Quietfold honors a full {SITE.guaranteeDays}-day goodwill refund and handles defective files with zero time limit.
         </p>
       </section>
     </LegalPage>

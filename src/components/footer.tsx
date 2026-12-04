@@ -28,14 +28,20 @@ export function Footer() {
         </div>
 
         <div>
-          <p className="eyebrow">Small print</p>
+          <p className="eyebrow">Small print &amp; Legal (IL)</p>
           <ul className="mt-4 space-y-2 text-sm">
             <li><Link href="/terms" className="text-body hover:text-clay">Terms of use</Link></li>
-            <li><Link href="/privacy" className="text-body hover:text-clay">Privacy</Link></li>
-            <li><Link href="/refunds" className="text-body hover:text-clay">Refunds</Link></li>
+            <li><Link href="/privacy" className="text-body hover:text-clay">Privacy (Amendment 13)</Link></li>
+            <li><Link href="/refunds" className="text-body hover:text-clay">Refunds &amp; 4-Month Rule</Link></li>
+            <li><Link href="/accessibility" className="text-body hover:text-clay">Accessibility (IS 5568)</Link></li>
             <li>
-              <a href={`mailto:${SITE.supportEmail}`} className="text-body hover:text-clay">
-                {SITE.supportEmail}
+              <Link href="/cancel" className="font-semibold text-clay underline underline-offset-4 hover:text-ink">
+                ביטול עסקה / Cancel Order (§14ט)
+              </Link>
+            </li>
+            <li>
+              <a href="mailto:avivashke95@gmail.com" className="text-body hover:text-clay">
+                avivashke95@gmail.com
               </a>
             </li>
           </ul>
@@ -44,8 +50,8 @@ export function Footer() {
 
       <div className="border-t border-sandline">
         <div className="wrap flex flex-col gap-2 py-5 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>© {year} {SITE.name}. Files are delivered instantly; there is nothing to ship.</p>
-          <p>Payments are processed securely by our payment provider.</p>
+          <p>© {year} {SITE.name} · אביב אשכנזי (Aviv Ashkenazi). Digital PDF studio — nothing physical is shipped.</p>
+          <p>Prices shown in USD; final total incl. ILS equivalent &amp; applicable VAT (18% where applicable) shown at checkout.</p>
         </div>
       </div>
     </footer>

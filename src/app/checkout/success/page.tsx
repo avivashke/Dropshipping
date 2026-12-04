@@ -4,7 +4,7 @@ import { CheckoutSuccess } from "@/components/checkout-success";
 import { IonBlinkIdentify } from "@/components/ionblink";
 import { formatMoney, getProduct, type Product } from "@/lib/catalog";
 import { downloadUrlFor } from "@/lib/token";
-import { hasPolar, hasStripe, originFromHeaders, polarServer, siteUrl } from "@/lib/integrations";
+import { checkoutMode, hasPolar, hasStripe, originFromHeaders, polarServer, siteUrl } from "@/lib/integrations";
 import { headers } from "next/headers";
 import { SITE } from "@/lib/site";
 
@@ -94,9 +94,10 @@ async function loadPolarOrder(
 export default async function SuccessPage({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
   const origin = originFromHeaders(await headers());
-  const isDemo = params.demo === "1";
-  const isLemon = params.ls === "1";
-  const isPolar = params.polar === "1";
+  const mode = checkoutMode();
+  const isDemo = params.demo === "1" && mode === "demo";
+  const isLemon = params.ls === "1" && mode === "lemonsqueezy";
+  const isPolar = params.polar === "1" && mode === "polar";
   const orderRef = params.session_id || params.checkout_id || `demo_${Date.now().toString(36)}`;
 
   let products: Product[] = [];

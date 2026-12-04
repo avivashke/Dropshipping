@@ -9,19 +9,17 @@ export function siteUrl(): string {
 }
 
 /**
- * The origin to build redirects and download links with. Prefers the
- * configured canonical URL, otherwise derives it from the request so a
- * missing env var can never send a buyer to localhost.
+ * Canonical origin for redirects and download links. Uses NEXT_PUBLIC_SITE_URL /
+ * VERCEL_URL instead of trusting an unvalidated request Host header.
  */
 export function originFromHeaders(headers: Headers): string {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL;
+  const configured = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "");
   if (configured) return configured.replace(/\/+$/, "");
-  const host = headers.get("x-forwarded-host") || headers.get("host");
-  if (!host) return "http://localhost:3000";
-  const proto =
-    headers.get("x-forwarded-proto") ||
-    (/^(localhost|127\.|\[::1\])/.test(host) ? "http" : "https");
-  return `${proto}://${host}`;
+  const host = headers.get("host") || "";
+  if (/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host)) {
+    return `http://${host}`;
+  }
+  return siteUrl();
 }
 
 export function hasStripe(): boolean {

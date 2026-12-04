@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { integrationStatus, siteUrl, checkoutMode, stripePriceId } from "@/lib/integrations";
 import { PAID_PRODUCTS } from "@/lib/catalog";
+import { constantTimeEqual } from "@/lib/security";
 import { BUSINESS } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -23,14 +25,15 @@ function Badge({ ready }: { ready: boolean }) {
   );
 }
 
-export default async function LaunchPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ key?: string }>;
-}) {
-  const { key } = await searchParams;
+export default async function LaunchPage() {
+  const hdrs = await headers();
   const token = process.env.ADMIN_TOKEN;
-  const allowed = token ? key === token : process.env.NODE_ENV !== "production";
+  let allowed = process.env.NODE_ENV !== "production";
+  if (token) {
+    const auth = hdrs.get("authorization") || "";
+    const provided = auth.startsWith("Bearer ") ? auth.slice("Bearer ".length).trim() : "";
+    allowed = Boolean(provided && constantTimeEqual(provided, token));
+  }
   if (!allowed) notFound();
 
   const rows = integrationStatus();

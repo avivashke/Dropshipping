@@ -20,10 +20,10 @@ export const SITE = {
  * EU/UK consumer law expects a real seller identity and address.
  */
 export const BUSINESS = {
-  legalName: "Quietfold Studio",
-  address: "",
+  legalName: "Quietfold Studio — אביב אשכנזי (Aviv Ashkenazi)",
+  address: "Tel Aviv, Israel (digital studio · mailto:avivashke95@gmail.com)",
   country: "Israel",
-  vat: "",
+  vat: "Applicable VAT (18% in Israel) calculated at checkout where required",
 };
 
 export const TRUST = [

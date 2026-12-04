@@ -1,7 +1,10 @@
 "use client";
 
 import Script from "next/script";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { CONSENT_STORAGE_KEY, hasAnalyticsConsent } from "@/components/compliance/CookieConsentBanner";
+
+const SAFE_IONBLINK_KEY = /^[A-Za-z0-9_-]{8,128}$/;
 
 /** The identity IonBlink joins sessions under. Never an email as `id`, never typed values. */
 export type IonBlinkUser = { id: string; email?: string; name?: string };
@@ -13,11 +16,26 @@ declare global {
 }
 
 /**
- * Loads the IonBlink SDK with the store's public key (Settings → Sites in the
- * IonBlink dashboard). Renders nothing until NEXT_PUBLIC_IONBLINK_KEY is set.
+ * Loads the IonBlink SDK only after explicit user consent and key format validation.
  */
 export function IonBlinkScript({ siteKey }: { siteKey: string }) {
-  if (!siteKey) return null;
+  const [consented, setConsented] = useState(false);
+
+  useEffect(() => {
+    setConsented(hasAnalyticsConsent());
+    const sync = () => setConsented(hasAnalyticsConsent());
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === CONSENT_STORAGE_KEY) sync();
+    };
+    window.addEventListener("quietfold:consent-changed", sync);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("quietfold:consent-changed", sync);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+
+  if (!consented || !siteKey || !SAFE_IONBLINK_KEY.test(siteKey)) return null;
   return (
     <Script
       id="ionblink"

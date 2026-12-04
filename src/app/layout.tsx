@@ -7,6 +7,9 @@ import { Footer } from "@/components/footer";
 import { CartDrawer } from "@/components/cart-drawer";
 import { Analytics } from "@/components/analytics";
 import { IonBlinkScript } from "@/components/ionblink";
+import { AccessibilityWidget } from "@/components/compliance/AccessibilityWidget";
+import { CookieConsentBanner } from "@/components/compliance/CookieConsentBanner";
+import { I18nProvider } from "@/lib/i18n";
 import { SITE } from "@/lib/site";
 import { analyticsConfig, siteUrl } from "@/lib/integrations";
 
@@ -42,19 +45,33 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const analytics = analyticsConfig();
+
   return (
     <html lang="en" className={`${display.variable} ${sans.variable}`}>
       <body>
-        <CartProvider>
-          <div className="flex min-h-screen flex-col">
-            <Header />
-            <main className="flex-1">{children}</main>
-            <Footer />
-          </div>
-          <CartDrawer />
-        </CartProvider>
-        <Analytics />
-        <IonBlinkScript siteKey={analyticsConfig().ionblink} />
+        <I18nProvider>
+          <a href="#main-content" className="skip-link">
+            Skip to main content / דלג לתוכן
+          </a>
+          <CartProvider>
+            <div className="flex min-h-screen flex-col">
+              <Header />
+              <main id="main-content" tabIndex={-1} className="flex-1">{children}</main>
+              <Footer />
+            </div>
+            <CartDrawer />
+            <AccessibilityWidget />
+            <CookieConsentBanner />
+          </CartProvider>
+        </I18nProvider>
+        <Analytics
+          ga={analytics.ga}
+          metaPixel={analytics.metaPixel}
+          posthogKey={analytics.posthogKey}
+          posthogHost={analytics.posthogHost}
+        />
+        <IonBlinkScript siteKey={analytics.ionblink} />
       </body>
     </html>
   );
