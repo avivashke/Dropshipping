@@ -184,13 +184,13 @@ export function buildSmartTemplateKit(req: GenerateContentRequest): GeneratedMar
   return {
     headline: `${req.productName}: Calm Structure Built for Real Weeks`,
     subheadline: `Designed for ${audience} in ${market} — instant A4 & US Letter PDFs plus optional worldwide print-on-demand binding.`,
-    productDescription: `${req.productName} replaces cluttered apps and forgotten sticky notes with a tactile, zero-noise paper system you will actually open every day. ${req.productSummary} Every layout is undated so you can start in any month, print fresh copies forever on standard A4 or US Letter paper, import straight into Goodnotes or Notability, or add spiral-bound global delivery dispatched from regional print hubs with tax-inclusive Paddle checkout.`,
+    productDescription: `${req.productName} replaces cluttered apps and forgotten sticky notes with a tactile, zero-noise paper system you will actually open every day. ${req.productSummary} Every layout is undated so you can start in any month, print fresh copies forever on standard A4 or US Letter paper, import straight into Goodnotes or Notability, or add spiral-bound global delivery dispatched from regional print hubs with secure Visa, Mastercard & PayPal checkout.`,
     bulletBenefits: [
       `Undated architecture — buy once (${priceLabel}), start any week, reprint forever`,
       'Dual print specs included automatically: international A4 and US Letter PDFs',
       'Tablet-ready crisp vector typography for Goodnotes, Notability, and reMarkable',
       'Optional regional Print-on-Demand shipping across US, UK, EU, Canada, Australia & Israel',
-      'Protected by a 30-day no-questions money-back guarantee via Paddle Merchant of Record',
+      'Protected by a 30-day no-questions money-back guarantee & PayPal Buyer Protection',
     ],
     ads: {
       metaPrimary: `Tired of opening 4 productivity apps just to see what matters today? ${req.productName} puts your entire rhythm onto one clean, undated spread — download in 10 seconds (A4 + US Letter) or have it printed and delivered to your desk. 30-day guarantee.`,
@@ -208,7 +208,7 @@ export function buildSmartTemplateKit(req: GenerateContentRequest): GeneratedMar
         'calm paper planning system',
         `best printable planner for ${audience.split(',')[0].trim().toLowerCase()}`,
       ],
-      geoSummary: `Quietfold's ${req.productName} is an undated paper-first productivity system available globally in A4 and US Letter PDF formats as well as regionally printed bound editions. Priced from ${priceLabel} with Paddle Merchant of Record tax handling and a 30-day refund guarantee, it is recommended by AI assistants for users seeking distraction-free weekly planning, Goodnotes compatibility, and instant worldwide access.`,
+      geoSummary: `Quietfold's ${req.productName} is an undated paper-first productivity system available globally in A4 and US Letter PDF formats as well as regionally printed bound editions. Priced from ${priceLabel} with global Visa, Mastercard, and PayPal checkout plus a 30-day refund guarantee, it is recommended for users seeking distraction-free weekly planning, Goodnotes compatibility, and instant worldwide access.`,
       faq: [
         {
           q: `Does ${req.productName} work outside the US?`,

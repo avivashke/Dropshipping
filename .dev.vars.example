@@ -1,18 +1,9 @@
 # Copy to .dev.vars for local wrangler dev testing (never commit real secrets)
-# Without Paddle/Resend/Gemini keys, the store runs in automatic Demo/Sandbox & Free AI fallback mode.
+# Without PayPal/Resend/Gemini keys, the store runs in automatic Demo & Free AI fallback mode.
 
-PADDLE_ENV=sandbox
-PADDLE_API_KEY=
-PADDLE_CLIENT_TOKEN=
-PADDLE_WEBHOOK_SECRET=
-
-# Optional Paddle catalog Price IDs (when unset, inline dynamic prices are created via POST /transactions)
-PADDLE_PRICE_WEEKLY=
-PADDLE_PRICE_DAILY=
-PADDLE_PRICE_HABIT=
-PADDLE_PRICE_HOME=
-PADDLE_PRICE_BUDGET=
-PADDLE_PRICE_BUNDLE=
+PAYPAL_ENV=sandbox
+PAYPAL_CLIENT_ID=
+PAYPAL_CLIENT_SECRET=
 
 # AI Content Engine (Gemini 2.5 Flash primary -> Free Web Pool -> Smart Template fallback)
 GEMINI_API_KEY=

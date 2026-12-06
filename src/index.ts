@@ -16,8 +16,8 @@ app.get('/api/health', (c) => {
   return c.json({
     ok: true,
     service: c.env.APP_NAME || 'Quietfold',
-    paddleConfigured: Boolean(c.env.PADDLE_API_KEY),
-    paddleEnv: c.env.PADDLE_ENV || 'sandbox',
+    paypalConfigured: Boolean(c.env.PAYPAL_CLIENT_ID && c.env.PAYPAL_CLIENT_SECRET),
+    paypalEnv: c.env.PAYPAL_ENV || 'live',
     aiPrimary: c.env.GEMINI_API_KEY ? 'gemini-2.5-flash' : 'free-web-pool',
     timestamp: new Date().toISOString(),
   });

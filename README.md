@@ -1,19 +1,20 @@
 # Quietfold — Global Printable & Print-on-Demand Commerce Platform
 
-Production-ready global storefront built on **Cloudflare Workers + Static Assets + Cloudflare D1 (SQLite)**, **Paddle Billing (Merchant of Record)**, on-demand **`pdf-lib`** A4 & US Letter PDF generation, a 3-tier **AI Content Studio**, first-party **D1 Analytics + Daily Email Digest**, a password-protected **Admin Command Center**, and full **Mobile PWA** support.
+Production-ready global storefront built on **Cloudflare Workers + Static Assets + Cloudflare D1 (SQLite)**, **PayPal Checkout Orders v2 REST API** (Visa, Mastercard, American Express & PayPal via guest card checkout), on-demand **`pdf-lib`** A4 & US Letter PDF generation, a 3-tier **AI Content Studio**, first-party **D1 Analytics + Daily Email Digest**, a password-protected **Admin Command Center**, and full **Mobile PWA** support.
 
 ---
 
 ## Core Architecture
 
-- **Edge Compute & Storage:** Cloudflare Workers (`Hono`) + Static Assets (`./public`) + Cloudflare D1 SQLite with versioned migrations in `migrations/`.
-- **Global Payments (Paddle Billing MoR):**
-  - Server: `POST /api/checkout` -> Paddle `POST /transactions` (USD / EUR / GBP) + cryptographic HMAC-SHA256 webhook verification (`Paddle-Signature`) at `POST /api/webhooks/paddle`.
-  - Client: Paddle.js v2 Overlay Checkout with automatic **Demo/Sandbox Checkout Mode** when keys are absent.
-  - Paddle-ready legal pages: `/terms`, `/privacy`, `/refunds`.
+- **Edge Compute & Storage:** Cloudflare Workers (`Hono`) + Static Assets (`./public`) + Cloudflare D1 SQLite with versioned migrations in `migrations/` (`orders`, `order_items`, `customers`, `products`, `generated_content`, `analytics_events`, `contact_messages`, `activity_feed`).
+- **Global Payments (PayPal Checkout Orders v2 REST API — Zero Heavy SDK):**
+  - Pure Cloudflare Workers `fetch` integration in `src/services/paypal.ts` supporting `PAYPAL_ENV` (`live` -> `https://api-m.paypal.com`, `sandbox` -> `https://api-m.sandbox.paypal.com`).
+  - OAuth 2.0 client credentials (`/v1/oauth2/token`), server-authoritative order creation (`POST /v2/checkout/orders`, `intent: "CAPTURE"`, `landing_page: "GUEST_CHECKOUT"` for Visa/Mastercard without a PayPal account), and secure server-side capture on `GET /api/paypal/return?order=<orderId>` saving `paypal_order_id` and `paypal_capture_id` in D1.
+  - Multi-currency support (**USD / EUR / GBP**) and automatic **Demo Mode** when `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET` are not yet set.
+  - Clean legal pages linked from the Footer: `/terms`, `/privacy`, `/refunds`.
 - **Dual Fulfillment & Dropshipping CRO:**
   - Instant Digital PDF (dynamically generated A4 & US Letter PDFs via `pdf-lib` with HMAC-SHA256 signed download links).
-  - Global Printed & Bound Edition with interactive Shipping & Delivery Estimator (US, UK, EU, IL, CA, AU, ROW), automatic 15% multi-item bundle discount, free print shipping threshold bar, in-cart upsells, promo codes (`WELCOME10`, `QUIET15`, `FREESHIP`), and persistent `localStorage` cart.
+  - Global Printed & Bound Edition with interactive Shipping & Delivery Estimator (US, UK, EU, IL, CA, AU, ROW), automatic 15% multi-item bundle discount, free print shipping progress bar, in-cart upsells, promo codes (`WELCOME10`, `QUIET15`, `FREESHIP`), and persistent `localStorage` cart.
   - Self-service **My Orders** portal (`/api/orders/:id` & `/api/orders?email=...`) with tracking details & PDF re-downloads.
 - **Modular 3-Tier AI Merchandising & Ad Engine (`src/services/ai.ts`):**
   1. **Google Gemini 2.5 Flash** (`GEMINI_API_KEY`)
@@ -47,16 +48,13 @@ npx wrangler d1 create quietfold-db
 npm run db:migrate:remote
 
 # 3. Set production secrets
+npx wrangler secret put PAYPAL_CLIENT_ID
+npx wrangler secret put PAYPAL_CLIENT_SECRET
+npx wrangler secret put RESEND_API_KEY
 npx wrangler secret put ADMIN_SECRET
 npx wrangler secret put DOWNLOAD_SECRET
-npx wrangler secret put PADDLE_API_KEY
-npx wrangler secret put PADDLE_CLIENT_TOKEN
-npx wrangler secret put PADDLE_WEBHOOK_SECRET
-npx wrangler secret put RESEND_API_KEY
 npx wrangler secret put GEMINI_API_KEY
 
 # 4. Deploy Worker + Static Assets + Cron Trigger
 npm run deploy
 ```
-
-Point your Paddle Billing webhook to `https://<your-domain>/api/webhooks/paddle` subscribed to `transaction.completed`, `transaction.paid`, `transaction.payment_failed`, and `adjustment.created`.

@@ -15,10 +15,8 @@
     category: 'all',
     cart: loadCart(),
     promoCode: '',
-    paddleConfigured: false,
-    paddleEnv: 'sandbox',
-    paddleClientToken: null,
-    paddleReady: false,
+    paypalConfigured: false,
+    paypalEnv: 'live',
     deferredInstallPrompt: null,
   };
 
@@ -76,39 +74,6 @@
     }).catch(() => {});
   }
 
-  function initPaddleIfReady() {
-    if (!state.paddleConfigured || !state.paddleClientToken || !window.Paddle || state.paddleReady) {
-      return;
-    }
-    try {
-      if (state.paddleEnv === 'sandbox') {
-        window.Paddle.Environment.set('sandbox');
-      }
-      window.Paddle.Initialize({
-        token: state.paddleClientToken,
-        eventCallback: (evt) => {
-          if (evt && evt.name === 'checkout.completed') {
-            state.cart = [];
-            saveCart();
-            updateCartBadge();
-            renderCartDrawer();
-            const txnOrderId = evt.data?.custom_data?.order_id;
-            if (txnOrderId) {
-              closeCartDrawer();
-              const input = document.getElementById('order-lookup-input');
-              if (input) input.value = txnOrderId;
-              window.location.hash = '#orders';
-              lookupOrders(txnOrderId);
-            }
-          }
-        },
-      });
-      state.paddleReady = true;
-    } catch {
-      // fallback to checkout URL redirect if needed
-    }
-  }
-
   async function bootstrap() {
     const yearEl = document.getElementById('footer-year');
     if (yearEl) yearEl.textContent = String(new Date().getFullYear());
@@ -125,9 +90,8 @@
       state.products = data.products || [];
       if (data.currencies) state.currencies = data.currencies;
       state.shippingZones = data.shippingZones || [];
-      state.paddleConfigured = Boolean(data.paddleConfigured);
-      state.paddleEnv = data.paddleEnv || 'sandbox';
-      state.paddleClientToken = data.paddleClientToken || null;
+      state.paypalConfigured = Boolean(data.paypalConfigured);
+      state.paypalEnv = data.paypalEnv || 'live';
 
       // Auto-select visitor country in shipping estimator & checkout if supported
       if (data.visitorCountry) {
@@ -138,8 +102,6 @@
         if (shipSel && ['US', 'GB', 'EU', 'IL', 'CA', 'AU', 'ROW'].includes(val)) shipSel.value = val;
         if (chkSel && ['US', 'GB', 'EU', 'IL', 'CA', 'AU', 'ROW'].includes(val)) chkSel.value = val;
       }
-
-      initPaddleIfReady();
     } catch {
       // keep resilient
     }
@@ -149,9 +111,31 @@
     refreshShippingEstimate();
     loadActivityFeed();
 
-    // Auto-lookup order if ?order=QF-... is in URL
+    // Handle PayPal return status & auto-lookup order from URL (?checkout=success&order=QF-...)
     const params = new URLSearchParams(window.location.search);
+    const checkoutStatus = params.get('checkout');
     const urlOrder = params.get('order');
+    const returnBanner = document.getElementById('checkout-return-banner');
+
+    if (checkoutStatus && returnBanner) {
+      if (checkoutStatus === 'success') {
+        state.cart = [];
+        saveCart();
+        updateCartBadge();
+        returnBanner.className = 'alert-success';
+        returnBanner.innerHTML = `<strong>Payment confirmed!</strong> Your order ${urlOrder ? `<span class="mono">${escapeHtml(urlOrder)}</span>` : ''} is ready below with instant A4 &amp; US Letter PDF downloads.`;
+      } else if (checkoutStatus === 'canceled') {
+        returnBanner.className = 'alert-error';
+        returnBanner.textContent = 'Checkout was canceled before payment. Your items are still saved in your cart whenever you are ready.';
+      } else if (checkoutStatus === 'error') {
+        returnBanner.className = 'alert-error';
+        returnBanner.textContent = 'We could not verify the payment capture. Please check your order below or contact us on WhatsApp.';
+      } else if (checkoutStatus === 'pending') {
+        returnBanner.className = 'alert-success';
+        returnBanner.textContent = 'Your payment is pending confirmation. Refresh your Order ID shortly for download links.';
+      }
+    }
+
     if (urlOrder) {
       const input = document.getElementById('order-lookup-input');
       if (input) input.value = urlOrder;
@@ -442,8 +426,8 @@
     }
 
     if (submitBtn) {
-      submitBtn.textContent = state.paddleConfigured
-        ? `Pay ${formatMoney(totals.totalCents)} with Paddle`
+      submitBtn.textContent = state.paypalConfigured
+        ? `Pay ${formatMoney(totals.totalCents)} with Card or PayPal`
         : `Complete Instant Demo Order (${formatMoney(totals.totalCents)})`;
     }
 
@@ -544,7 +528,7 @@
       if (costEl) costEl.textContent = 'FREE';
       if (hubEl) hubEl.textContent = 'Cloudflare Edge PDF';
       if (carrierEl) carrierEl.textContent = 'Direct Link + Email';
-      if (taxEl) taxEl.textContent = 'Includes both A4 & US Letter undated PDFs. Tax handled cleanly at checkout by Paddle MoR.';
+      if (taxEl) taxEl.textContent = 'Includes both A4 & US Letter undated PDFs. Secure Visa, Mastercard & PayPal checkout.';
       return;
     }
 
@@ -801,21 +785,8 @@
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Checkout failed.');
 
-      if (data.mode === 'paddle' && data.transactionId) {
-        initPaddleIfReady();
-        if (window.Paddle && state.paddleClientToken) {
-          window.Paddle.Checkout.open({
-            transactionId: data.transactionId,
-            settings: {
-              displayMode: 'overlay',
-              theme: 'light',
-              locale: 'en',
-              successUrl: `${window.location.origin}/?order=${encodeURIComponent(data.orderId)}#orders`,
-            },
-          });
-        } else if (data.checkoutUrl) {
-          window.location.href = data.checkoutUrl;
-        }
+      if (data.mode === 'paypal' && data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
       } else {
         // Automatic Demo/Sandbox checkout completed — deliver real PDFs immediately
         state.cart = [];

@@ -16,7 +16,7 @@ export const storeRoutes = new Hono<{ Bindings: Env }>();
 
 storeRoutes.get('/catalog', async (c) => {
   const products = await loadProductsFromDb(c.env.DB);
-  const paddleEnv = c.env.PADDLE_ENV === 'production' ? 'production' : 'sandbox';
+  const paypalEnv = c.env.PAYPAL_ENV === 'live' ? 'live' : 'sandbox';
   const cf = (c.req.raw as unknown as { cf?: { country?: string } }).cf;
 
   return c.json({
@@ -25,9 +25,8 @@ storeRoutes.get('/catalog', async (c) => {
     shippingZones: SHIPPING_ZONES,
     promoHints: Object.entries(PROMO_CODES).map(([code, v]) => ({ code, label: v.label })),
     visitorCountry: cf?.country || 'US',
-    paddleConfigured: Boolean(c.env.PADDLE_API_KEY),
-    paddleEnv,
-    paddleClientToken: c.env.PADDLE_CLIENT_TOKEN || null,
+    paypalConfigured: Boolean(c.env.PAYPAL_CLIENT_ID && c.env.PAYPAL_CLIENT_SECRET),
+    paypalEnv,
     whatsappNumber: c.env.WHATSAPP_NUMBER || '972586735953',
   });
 });

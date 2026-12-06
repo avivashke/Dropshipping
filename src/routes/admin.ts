@@ -65,8 +65,8 @@ adminRoutes.get('/overview', async (c) => {
     customers: customers.results || [],
     generatedContent: generated.results || [],
     config: {
-      hasPaddle: Boolean(c.env.PADDLE_API_KEY),
-      paddleEnv: c.env.PADDLE_ENV || 'sandbox',
+      hasPayPal: Boolean(c.env.PAYPAL_CLIENT_ID && c.env.PAYPAL_CLIENT_SECRET),
+      paypalEnv: c.env.PAYPAL_ENV || 'live',
       hasGemini: Boolean(c.env.GEMINI_API_KEY),
       hasOpenRouter: Boolean(c.env.OPENROUTER_API_KEY),
       hasHuggingFace: Boolean(c.env.HF_TOKEN),

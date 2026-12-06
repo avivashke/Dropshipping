@@ -36,7 +36,7 @@ export const SHIPPING_ZONES: ShippingZone[] = [
     transitDays: [3, 5],
     shippingUsdCents: 690,
     freeThresholdUsdCents: 4500,
-    taxNote: 'Sales tax calculated & remitted automatically by Paddle MoR.',
+    taxNote: 'Pay with Visa, Mastercard, Amex, or PayPal — printed domestically inside the US.',
   },
   {
     code: 'GB',
@@ -47,7 +47,7 @@ export const SHIPPING_ZONES: ShippingZone[] = [
     transitDays: [2, 4],
     shippingUsdCents: 590,
     freeThresholdUsdCents: 4500,
-    taxNote: 'UK VAT included transparently at Paddle checkout — zero customs surprise.',
+    taxNote: 'Printed locally in the UK — fast tracked delivery in GBP with zero customs delay.',
   },
   {
     code: 'EU',
@@ -58,7 +58,7 @@ export const SHIPPING_ZONES: ShippingZone[] = [
     transitDays: [3, 6],
     shippingUsdCents: 690,
     freeThresholdUsdCents: 4500,
-    taxNote: 'Dispatched inside the EU with VAT handled by Paddle — no import duties.',
+    taxNote: 'Dispatched inside the EU in EUR — no cross-border import duties.',
   },
   {
     code: 'IL',
@@ -69,7 +69,7 @@ export const SHIPPING_ZONES: ShippingZone[] = [
     transitDays: [5, 8],
     shippingUsdCents: 890,
     freeThresholdUsdCents: 5000,
-    taxNote: 'Instant PDF delivered immediately; tracked parcel arrives duty-clear under threshold.',
+    taxNote: 'Instant PDF delivered immediately; tracked parcel ships duty-clear under threshold.',
   },
   {
     code: 'CA',
@@ -80,7 +80,7 @@ export const SHIPPING_ZONES: ShippingZone[] = [
     transitDays: [3, 6],
     shippingUsdCents: 790,
     freeThresholdUsdCents: 4500,
-    taxNote: 'Printed domestically in Canada — GST/HST handled by Paddle.',
+    taxNote: 'Printed domestically in Canada — secure checkout with Visa, Mastercard, or PayPal.',
   },
   {
     code: 'AU',
@@ -91,7 +91,7 @@ export const SHIPPING_ZONES: ShippingZone[] = [
     transitDays: [3, 6],
     shippingUsdCents: 790,
     freeThresholdUsdCents: 4500,
-    taxNote: 'Printed locally in Australia — GST calculated cleanly at checkout.',
+    taxNote: 'Printed locally in Australia — tracked domestic courier delivery.',
   },
   {
     code: 'ROW',
@@ -102,7 +102,7 @@ export const SHIPPING_ZONES: ShippingZone[] = [
     transitDays: [6, 11],
     shippingUsdCents: 990,
     freeThresholdUsdCents: 5500,
-    taxNote: 'Instant PDF opens immediately; worldwide tracked dispatch with full delivery support.',
+    taxNote: 'Instant PDF opens immediately; global Visa/Mastercard & PayPal checkout supported.',
   },
 ];
 

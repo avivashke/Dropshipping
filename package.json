@@ -2,7 +2,7 @@
   "name": "quietfold-commerce",
   "version": "2.0.0",
   "private": true,
-  "description": "Quietfold — Global Printable & Print-on-Demand Planner Storefront on Cloudflare Workers + D1 + Paddle Billing",
+  "description": "Quietfold — Global Printable & Print-on-Demand Planner Storefront on Cloudflare Workers + D1 + PayPal Checkout Orders v2",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",

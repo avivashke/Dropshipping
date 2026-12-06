@@ -6,7 +6,7 @@ import {
   loadProductsFromDb,
   priceCart,
 } from '../services/catalog';
-import { createPaddleTransaction, verifyPaddleWebhookSignature } from '../services/paddle';
+import { capturePayPalOrder, createPayPalOrder } from '../services/paypal';
 import {
   DOWNLOAD_TTL_DAYS,
   buildDownloadLinks,
@@ -15,17 +15,6 @@ import {
 import { sendOrderConfirmationEmails } from '../services/email';
 
 export const checkoutRoutes = new Hono<{ Bindings: Env }>();
-
-function getCatalogPriceMap(env: Env): Record<string, string | undefined> {
-  return {
-    'weekly-reset-planner': env.PADDLE_PRICE_WEEKLY,
-    'daily-focus-planner': env.PADDLE_PRICE_DAILY,
-    'habit-tracker-pack': env.PADDLE_PRICE_HABIT,
-    'home-systems-binder': env.PADDLE_PRICE_HOME,
-    'simple-budget-planner': env.PADDLE_PRICE_BUDGET,
-    'complete-collection': env.PADDLE_PRICE_BUNDLE,
-  };
-}
 
 async function upsertCustomer(
   db: D1Database,
@@ -81,6 +70,88 @@ async function upsertCustomer(
   return customerId;
 }
 
+async function markOrderPaidAndNotify(
+  env: Env,
+  origin: string,
+  orderId: string,
+  captureId: string | null
+): Promise<void> {
+  const orderRow = await env.DB.prepare('SELECT * FROM orders WHERE id = ?')
+    .bind(orderId)
+    .first<Record<string, unknown>>();
+
+  if (!orderRow) return;
+
+  const alreadyPaid = ['paid', 'processing', 'shipped', 'delivered'].includes(
+    String(orderRow.status)
+  );
+  const fulfillmentType = String(orderRow.fulfillment_type || 'digital');
+  const nextStatus = fulfillmentType === 'print_and_digital' ? 'processing' : 'paid';
+
+  await env.DB.prepare(
+    `UPDATE orders
+     SET status = CASE WHEN status = 'pending' THEN ? ELSE status END,
+         paypal_capture_id = COALESCE(?, paypal_capture_id),
+         updated_at = datetime('now')
+     WHERE id = ?`
+  )
+    .bind(nextStatus, captureId, orderId)
+    .run();
+
+  if (alreadyPaid) return;
+
+  const currency = String(orderRow.currency || 'USD') as SupportedCurrency;
+  const amountCents = Number(orderRow.amount_cents || 0);
+  const email = String(orderRow.customer_email || '');
+  const customerName = orderRow.customer_name ? String(orderRow.customer_name) : null;
+  const shippingCountry = String(orderRow.shipping_country || 'US');
+  const items = safeParseItems(orderRow.items_json);
+  const downloadToken = String(orderRow.download_token || '');
+
+  await upsertCustomer(env.DB, {
+    email,
+    name: customerName,
+    country: shippingCountry,
+    currency,
+    paidDeltaCents: amountCents,
+  });
+
+  const actId = `act_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+  const customerLabel = customerName ? `${customerName.split(/\s+/)[0]}.` : 'Verified Buyer';
+  await env.DB.prepare(
+    `INSERT INTO activity_feed (id, customer_label, product_name, fulfillment_type, country_code, location_label)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  )
+    .bind(
+      actId,
+      customerLabel,
+      items[0]?.name || 'Quietfold Planner',
+      fulfillmentType,
+      shippingCountry,
+      shippingCountry
+    )
+    .run();
+
+  const itemsSummary = items
+    .map((i) => `${i.name}${i.qty > 1 ? ` ×${i.qty}` : ''}`)
+    .join(', ');
+  const amountDisplay = `${formatMoney(amountCents, currency)} ${currency}`;
+  const downloadLinks = downloadToken ? buildDownloadLinks(origin, downloadToken) : null;
+
+  await sendOrderConfirmationEmails(env, {
+    orderId,
+    customerEmail: email,
+    customerName,
+    itemsSummary,
+    amountDisplay,
+    fulfillmentType,
+    shippingCountry,
+    mode: 'paypal',
+    appUrl: origin,
+    downloadLinks,
+  });
+}
+
 checkoutRoutes.post('/checkout', async (c) => {
   try {
     const body = (await c.req.json()) as {
@@ -97,7 +168,10 @@ checkoutRoutes.post('/checkout', async (c) => {
 
     const email = (body.customerEmail || '').trim().toLowerCase().slice(0, 160);
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return c.json({ error: 'Please enter a valid email address for receipts and instant PDF delivery.' }, 400);
+      return c.json(
+        { error: 'Please enter a valid email address for receipts and instant PDF delivery.' },
+        400
+      );
     }
 
     const rawItems = Array.isArray(body.items) ? body.items : [];
@@ -120,6 +194,7 @@ checkoutRoutes.post('/checkout', async (c) => {
     const currency: SupportedCurrency =
       body.currency && body.currency in CURRENCY_RATES ? body.currency : 'USD';
 
+    // Server-side authoritative pricing calculation (never trusts client totals)
     const products = await loadProductsFromDb(c.env.DB);
     const priced = priceCart({
       items: rawItems,
@@ -147,18 +222,18 @@ checkoutRoutes.post('/checkout', async (c) => {
       c.env
     );
 
-    const paddleConfigured = Boolean(c.env.PADDLE_API_KEY);
-    const paddleEnv = c.env.PADDLE_ENV === 'production' ? 'production' : 'sandbox';
+    const paypalConfigured = Boolean(c.env.PAYPAL_CLIENT_ID && c.env.PAYPAL_CLIENT_SECRET);
+    const paypalEnv = c.env.PAYPAL_ENV === 'live' ? 'live' : 'sandbox';
 
     const customerId = await upsertCustomer(c.env.DB, {
       email,
       name: customerName,
       country: shippingCountry,
       currency,
-      paidDeltaCents: paddleConfigured ? 0 : priced.amountCents,
+      paidDeltaCents: paypalConfigured ? 0 : priced.amountCents,
     });
 
-    const initialStatus = paddleConfigured
+    const initialStatus = paypalConfigured
       ? 'pending'
       : fulfillmentType === 'print_and_digital'
         ? 'processing'
@@ -169,8 +244,8 @@ checkoutRoutes.post('/checkout', async (c) => {
         id, customer_id, customer_email, customer_name, fulfillment_type,
         shipping_country, shipping_address, shipping_cents, subtotal_cents,
         discount_cents, amount_cents, currency, promo_code, items_json,
-        status, paddle_mode, download_token, notes
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        status, payment_provider, paddle_mode, download_token, notes
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'paypal', ?, ?, ?)`
     )
       .bind(
         orderId,
@@ -188,13 +263,36 @@ checkoutRoutes.post('/checkout', async (c) => {
         priced.appliedPromo,
         JSON.stringify(priced.items),
         initialStatus,
-        paddleConfigured ? 'paddle' : 'demo',
+        paypalConfigured ? paypalEnv : 'demo',
         downloadToken,
         (body.notes || '').trim().slice(0, 500) || null
       )
       .run();
 
-    // Log analytics event
+    // Persist normalized order_items rows in D1
+    const itemStatements: D1PreparedStatement[] = priced.items.map((item) => {
+      const itemId = `oi_${crypto.randomUUID().replace(/-/g, '').slice(0, 14)}`;
+      return c.env.DB.prepare(
+        `INSERT INTO order_items (
+          id, order_id, product_slug, product_name, qty, unit_cents, line_cents, currency, fulfillment_type
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(
+        itemId,
+        orderId,
+        item.slug,
+        item.name,
+        item.qty,
+        item.unitCurrencyCents,
+        item.lineCurrencyCents,
+        currency,
+        fulfillmentType
+      );
+    });
+    if (itemStatements.length > 0) {
+      await c.env.DB.batch(itemStatements);
+    }
+
+    // Track checkout submission analytics
     const cf = (c.req.raw as unknown as { cf?: { country?: string } }).cf;
     const evtId = `evt_${crypto.randomUUID().replace(/-/g, '').slice(0, 14)}`;
     c.executionCtx.waitUntil(
@@ -207,45 +305,51 @@ checkoutRoutes.post('/checkout', async (c) => {
         .catch(() => {})
     );
 
-    const itemsSummary = priced.items.map((i) => `${i.name}${i.qty > 1 ? ` ×${i.qty}` : ''}`).join(', ');
+    const itemsSummary = priced.items
+      .map((i) => `${i.name}${i.qty > 1 ? ` ×${i.qty}` : ''}`)
+      .join(', ');
     const amountDisplay = `${formatMoney(priced.amountCents, currency)} ${currency}`;
 
-    // LIVE PADDLE BILLING MODE
-    if (paddleConfigured && c.env.PADDLE_API_KEY) {
-      const txn = await createPaddleTransaction({
-        apiKey: c.env.PADDLE_API_KEY,
-        env: paddleEnv,
+    // LIVE / SANDBOX PAYPAL CHECKOUT ORDERS V2 (Visa / Mastercard + PayPal)
+    if (paypalConfigured && c.env.PAYPAL_CLIENT_ID && c.env.PAYPAL_CLIENT_SECRET) {
+      const pp = await createPayPalOrder({
+        clientId: c.env.PAYPAL_CLIENT_ID,
+        clientSecret: c.env.PAYPAL_CLIENT_SECRET,
+        env: paypalEnv,
         orderId,
-        items: priced.items,
-        shippingCents: priced.shippingCents,
-        discountCents: priced.discountCents,
+        brandName: c.env.APP_NAME || 'Quietfold',
+        description: `Quietfold Order ${orderId} — ${itemsSummary}`,
+        fulfillmentType,
         amountCents: priced.amountCents,
         currency,
-        customerEmail: email,
-        fulfillmentType,
-        shippingCountry,
-        catalogPriceMap: getCatalogPriceMap(c.env),
+        returnUrl: `${origin}/api/paypal/return?order=${encodeURIComponent(orderId)}`,
+        cancelUrl: `${origin}/?checkout=canceled&order=${encodeURIComponent(orderId)}`,
       });
 
       await c.env.DB.prepare(
-        `UPDATE orders SET paddle_transaction_id = ?, updated_at = datetime('now') WHERE id = ?`
+        `UPDATE orders SET paypal_order_id = ?, updated_at = datetime('now') WHERE id = ?`
       )
-        .bind(txn.transactionId, orderId)
+        .bind(pp.paypalOrderId, orderId)
         .run();
 
       return c.json({
-        mode: 'paddle',
+        mode: 'paypal',
+        paypalEnv,
         orderId,
-        transactionId: txn.transactionId,
-        checkoutUrl: txn.checkoutUrl,
-        paddleEnv,
-        paddleClientToken: c.env.PADDLE_CLIENT_TOKEN || null,
+        paypalOrderId: pp.paypalOrderId,
+        checkoutUrl: pp.approveUrl,
         amountCents: priced.amountCents,
         currency,
       });
     }
 
-    // AUTOMATIC DEMO / SANDBOX MODE (when Paddle keys are not yet configured)
+    // AUTOMATIC DEMO MODE (when PAYPAL_CLIENT_ID / PAYPAL_CLIENT_SECRET are not configured yet)
+    await c.env.DB.prepare(
+      `UPDATE orders SET paypal_order_id = ?, paypal_capture_id = ?, updated_at = datetime('now') WHERE id = ?`
+    )
+      .bind(`demo_${orderId}`, `demo_cap_${orderId}`, orderId)
+      .run();
+
     const actId = `act_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
     const firstName = customerName ? customerName.split(/\s+/)[0] : email.split('@')[0];
     await c.env.DB.prepare(
@@ -284,9 +388,10 @@ checkoutRoutes.post('/checkout', async (c) => {
       status: initialStatus,
       amountCents: priced.amountCents,
       currency,
+      checkoutUrl: `${origin}/?checkout=success&order=${encodeURIComponent(orderId)}&demo=1#orders`,
       downloadLinks,
       message:
-        'Demo/Sandbox checkout completed (PADDLE_API_KEY not set). Your real A4 & US Letter PDFs are ready immediately.',
+        'Demo checkout completed (PayPal Live credentials not set yet). Your real A4 & US Letter PDFs are ready immediately.',
     });
   } catch (err) {
     return c.json(
@@ -296,139 +401,44 @@ checkoutRoutes.post('/checkout', async (c) => {
   }
 });
 
-checkoutRoutes.post('/webhooks/paddle', async (c) => {
-  const rawBody = await c.req.text();
-  const signatureHeader = c.req.header('Paddle-Signature') || c.req.header('paddle-signature') || '';
-
-  if (c.env.PADDLE_WEBHOOK_SECRET) {
-    const valid = await verifyPaddleWebhookSignature(
-      rawBody,
-      signatureHeader,
-      c.env.PADDLE_WEBHOOK_SECRET
-    );
-    if (!valid) {
-      return c.json({ error: 'Invalid Paddle webhook signature.' }, 401);
-    }
-  } else if (c.env.PADDLE_ENV === 'production') {
-    return c.json({ error: 'PADDLE_WEBHOOK_SECRET is required in production.' }, 503);
-  }
-
-  let event: {
-    event_type?: string;
-    data?: {
-      id?: string;
-      status?: string;
-      transaction_id?: string;
-      custom_data?: { order_id?: string };
-    };
-  };
-
-  try {
-    event = JSON.parse(rawBody);
-  } catch {
-    return c.json({ error: 'Invalid JSON payload.' }, 400);
-  }
-
-  const eventType = event.event_type || '';
-  const data = event.data || {};
+// PayPal Checkout return route — securely captures payment server-side and updates D1
+checkoutRoutes.get('/paypal/return', async (c) => {
+  const orderId = (c.req.query('order') || '').trim();
+  const paypalOrderId = (c.req.query('token') || '').trim();
   const origin = new URL(c.req.url).origin || c.env.APP_URL;
 
-  if (eventType === 'transaction.completed' || eventType === 'transaction.paid') {
-    const orderId = data.custom_data?.order_id;
-    const txnId = data.id || null;
-
-    const orderRow = orderId
-      ? await c.env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderId).first<Record<string, unknown>>()
-      : txnId
-        ? await c.env.DB.prepare('SELECT * FROM orders WHERE paddle_transaction_id = ?')
-            .bind(txnId)
-            .first<Record<string, unknown>>()
-        : null;
-
-    if (orderRow && String(orderRow.status) === 'pending') {
-      const id = String(orderRow.id);
-      const fulfillmentType = String(orderRow.fulfillment_type || 'digital');
-      const nextStatus = fulfillmentType === 'print_and_digital' ? 'processing' : 'paid';
-      const currency = String(orderRow.currency || 'USD') as SupportedCurrency;
-      const amountCents = Number(orderRow.amount_cents || 0);
-      const email = String(orderRow.customer_email || '');
-      const customerName = orderRow.customer_name ? String(orderRow.customer_name) : null;
-      const shippingCountry = String(orderRow.shipping_country || 'US');
-      const items = safeParseItems(orderRow.items_json);
-      const downloadToken = String(orderRow.download_token || '');
-
-      await c.env.DB.prepare(
-        `UPDATE orders
-         SET status = ?,
-             paddle_transaction_id = COALESCE(?, paddle_transaction_id),
-             updated_at = datetime('now')
-         WHERE id = ?`
-      )
-        .bind(nextStatus, txnId, id)
-        .run();
-
-      await upsertCustomer(c.env.DB, {
-        email,
-        name: customerName,
-        country: shippingCountry,
-        currency,
-        paidDeltaCents: amountCents,
-      });
-
-      const actId = `act_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
-      const customerLabel = customerName ? `${customerName.split(/\s+/)[0]}.` : 'Verified Buyer';
-      await c.env.DB.prepare(
-        `INSERT INTO activity_feed (id, customer_label, product_name, fulfillment_type, country_code, location_label)
-         VALUES (?, ?, ?, ?, ?, ?)`
-      )
-        .bind(
-          actId,
-          customerLabel,
-          items[0]?.name || 'Quietfold Planner',
-          fulfillmentType,
-          shippingCountry,
-          shippingCountry
-        )
-        .run();
-
-      const itemsSummary = items.map((i) => `${i.name}${i.qty > 1 ? ` ×${i.qty}` : ''}`).join(', ');
-      const amountDisplay = `${formatMoney(amountCents, currency)} ${currency}`;
-      const downloadLinks = downloadToken ? buildDownloadLinks(origin, downloadToken) : null;
-
-      await sendOrderConfirmationEmails(c.env, {
-        orderId: id,
-        customerEmail: email,
-        customerName,
-        itemsSummary,
-        amountDisplay,
-        fulfillmentType,
-        shippingCountry,
-        mode: 'paddle',
-        appUrl: origin,
-        downloadLinks,
-      });
-    }
-  } else if (eventType === 'transaction.payment_failed' || eventType === 'transaction.canceled') {
-    const orderId = data.custom_data?.order_id;
-    if (orderId) {
-      await c.env.DB.prepare(
-        `UPDATE orders SET status = 'canceled', updated_at = datetime('now') WHERE id = ? AND status = 'pending'`
-      )
-        .bind(orderId)
-        .run();
-    }
-  } else if (eventType === 'adjustment.created') {
-    const txnId = data.transaction_id;
-    if (txnId) {
-      await c.env.DB.prepare(
-        `UPDATE orders SET status = 'refunded', updated_at = datetime('now') WHERE paddle_transaction_id = ?`
-      )
-        .bind(txnId)
-        .run();
-    }
+  if (!orderId || !paypalOrderId || !c.env.PAYPAL_CLIENT_ID || !c.env.PAYPAL_CLIENT_SECRET) {
+    return c.redirect(`${origin}/?checkout=error#orders`);
   }
 
-  return c.json({ received: true });
+  try {
+    const orderRow = await c.env.DB.prepare(
+      'SELECT id, paypal_order_id FROM orders WHERE id = ?'
+    )
+      .bind(orderId)
+      .first<{ id: string; paypal_order_id: string | null }>();
+
+    if (!orderRow || (orderRow.paypal_order_id && orderRow.paypal_order_id !== paypalOrderId)) {
+      return c.redirect(`${origin}/?checkout=error&order=${encodeURIComponent(orderId)}#orders`);
+    }
+
+    const paypalEnv = c.env.PAYPAL_ENV === 'live' ? 'live' : 'sandbox';
+    const captured = await capturePayPalOrder(
+      paypalOrderId,
+      c.env.PAYPAL_CLIENT_ID,
+      c.env.PAYPAL_CLIENT_SECRET,
+      paypalEnv
+    );
+
+    if (captured.status === 'COMPLETED') {
+      await markOrderPaidAndNotify(c.env, origin, orderId, captured.captureId);
+      return c.redirect(`${origin}/?checkout=success&order=${encodeURIComponent(orderId)}#orders`);
+    }
+
+    return c.redirect(`${origin}/?checkout=pending&order=${encodeURIComponent(orderId)}#orders`);
+  } catch {
+    return c.redirect(`${origin}/?checkout=error&order=${encodeURIComponent(orderId)}#orders`);
+  }
 });
 
 checkoutRoutes.get('/orders/:id', async (c) => {
@@ -438,8 +448,17 @@ checkoutRoutes.get('/orders/:id', async (c) => {
     .first<Record<string, unknown>>();
 
   if (!order) {
-    return c.json({ error: 'Order not found. Double-check your Order ID (e.g. QF-...) or search by email.' }, 404);
+    return c.json(
+      { error: 'Order not found. Double-check your Order ID (e.g. QF-...) or search by email.' },
+      404
+    );
   }
+
+  const orderItemsRes = await c.env.DB.prepare(
+    'SELECT id, product_slug, product_name, qty, unit_cents, line_cents, currency, fulfillment_type FROM order_items WHERE order_id = ?'
+  )
+    .bind(String(order.id))
+    .all();
 
   const origin = new URL(c.req.url).origin || c.env.APP_URL;
   const isPaid = ['paid', 'processing', 'shipped', 'delivered'].includes(String(order.status));
@@ -459,11 +478,14 @@ checkoutRoutes.get('/orders/:id', async (c) => {
       currency: order.currency,
       promo_code: order.promo_code,
       items: safeParseItems(order.items_json),
+      order_items: orderItemsRes.results || [],
       status: order.status,
+      payment_provider: order.payment_provider || 'paypal',
+      paypal_order_id: order.paypal_order_id,
+      paypal_capture_id: order.paypal_capture_id,
       tracking_number: order.tracking_number,
       tracking_carrier: order.tracking_carrier,
       tracking_url: order.tracking_url,
-      paddle_mode: order.paddle_mode,
       created_at: order.created_at,
       updated_at: order.updated_at,
       downloadLinks: isPaid && downloadToken ? buildDownloadLinks(origin, downloadToken) : null,
@@ -479,8 +501,9 @@ checkoutRoutes.get('/orders', async (c) => {
 
   const rows = await c.env.DB.prepare(
     `SELECT id, customer_email, customer_name, fulfillment_type, shipping_country,
-            amount_cents, currency, items_json, status, tracking_number,
-            tracking_carrier, tracking_url, paddle_mode, download_token, created_at
+            amount_cents, currency, items_json, status, payment_provider,
+            paypal_order_id, paypal_capture_id, tracking_number,
+            tracking_carrier, tracking_url, download_token, created_at
      FROM orders
      WHERE LOWER(customer_email) = ?
      ORDER BY created_at DESC
@@ -503,10 +526,12 @@ checkoutRoutes.get('/orders', async (c) => {
       currency: o.currency,
       items: safeParseItems(o.items_json),
       status: o.status,
+      payment_provider: o.payment_provider || 'paypal',
+      paypal_order_id: o.paypal_order_id,
+      paypal_capture_id: o.paypal_capture_id,
       tracking_number: o.tracking_number,
       tracking_carrier: o.tracking_carrier,
       tracking_url: o.tracking_url,
-      paddle_mode: o.paddle_mode,
       created_at: o.created_at,
       downloadLinks: isPaid && token ? buildDownloadLinks(origin, token) : null,
     };
@@ -515,7 +540,9 @@ checkoutRoutes.get('/orders', async (c) => {
   return c.json({ orders });
 });
 
-function safeParseItems(raw: unknown): Array<{ slug: string; name: string; qty: number; lineCurrencyCents: number }> {
+function safeParseItems(
+  raw: unknown
+): Array<{ slug: string; name: string; qty: number; lineCurrencyCents: number }> {
   if (typeof raw !== 'string') return [];
   try {
     const parsed = JSON.parse(raw);
