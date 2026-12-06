@@ -10,6 +10,10 @@ export interface Env {
   PAYPAL_ENV?: 'sandbox' | 'live';
   PAYPAL_CLIENT_ID?: string;
   PAYPAL_CLIENT_SECRET?: string;
+  PINTEREST_ACCESS_TOKEN?: string;
+  PINTEREST_REFRESH_TOKEN?: string;
+  PINTEREST_CLIENT_ID?: string;
+  PINTEREST_CLIENT_SECRET?: string;
   GEMINI_API_KEY?: string;
   OPENROUTER_API_KEY?: string;
   HF_TOKEN?: string;

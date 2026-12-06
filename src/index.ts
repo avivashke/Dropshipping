@@ -6,7 +6,9 @@ import { checkoutRoutes } from './routes/checkout';
 import { aiRoutes } from './routes/ai';
 import { analyticsRoutes } from './routes/analytics';
 import { adminRoutes } from './routes/admin';
+import { pinterestRoutes } from './routes/pinterest';
 import { buildAndSendDailyDigest } from './services/email';
+import { publishNextQueuedPin } from './services/pinterest';
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -27,6 +29,7 @@ app.route('/api', storeRoutes);
 app.route('/api', checkoutRoutes);
 app.route('/api', aiRoutes);
 app.route('/api', analyticsRoutes);
+app.route('/api', pinterestRoutes);
 app.route('/api/admin', adminRoutes);
 
 app.all('*', async (c) => {
@@ -49,7 +52,11 @@ app.all('*', async (c) => {
 
 export default {
   fetch: app.fetch,
-  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(buildAndSendDailyDigest(env));
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext) {
+    if (controller.cron === '0 7 * * *') {
+      ctx.waitUntil(buildAndSendDailyDigest(env));
+    } else {
+      ctx.waitUntil(publishNextQueuedPin(env));
+    }
   },
 };

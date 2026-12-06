@@ -114,6 +114,32 @@
           <div id="contacts-container"></div>
         </div>
 
+        <!-- Pinterest Auto-Marketing Engine -->
+        <div class="admin-section">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px">
+            <div>
+              <h2 style="margin-bottom:2px">Pinterest Auto-Marketing (3 Pins/Day Cron)</h2>
+              <p class="meta-text" id="pin-status-line">Checking Pinterest connection...</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" id="pin-oauth-btn" class="btn btn-primary btn-sm hidden">Connect Pinterest (OAuth)</button>
+              <button type="button" id="pin-seed-btn" class="btn btn-secondary btn-sm">Load 28 Pre-Built Pins</button>
+              <button type="button" id="pin-post-now-btn" class="btn btn-clay btn-sm">Post Next Pin Now</button>
+              <button type="button" id="pin-retry-btn" class="btn btn-ghost btn-sm hidden">Retry Failed</button>
+            </div>
+          </div>
+
+          <form id="pin-token-form" class="form-row-2" style="align-items:end;margin-bottom:14px;padding:14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-md)">
+            <div class="field">
+              <label for="pin-access-token">Connect via Pinterest API v5 Access Token (or use OAuth above)</label>
+              <input type="password" id="pin-access-token" placeholder="pina_..." />
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" style="height:44px">Save Pinterest Token</button>
+          </form>
+
+          <div id="pin-queue-list" class="meta-text">Loading pin queue...</div>
+        </div>
+
         <!-- Top Countries & Recent AI Content -->
         <div class="split-grid">
           <div class="admin-section" style="margin-bottom:0">
@@ -198,6 +224,53 @@
         renderContacts(data.contacts || []);
         renderCountries(data.topCountries24h || []);
         renderAiHistory(data.generatedContent || []);
+        await loadPinterestStatus();
+      }
+
+      async function loadPinterestStatus() {
+        try {
+          const st = await api('/api/admin/pinterest/status');
+          const statusEl = document.getElementById('pin-status-line');
+          const oauthBtn = document.getElementById('pin-oauth-btn');
+          const retryBtn = document.getElementById('pin-retry-btn');
+          const listEl = document.getElementById('pin-queue-list');
+
+          if (oauthBtn) oauthBtn.classList.toggle('hidden', !st.hasOAuthApp);
+          if (retryBtn) retryBtn.classList.toggle('hidden', !(st.counts?.failed > 0));
+
+          if (statusEl) {
+            statusEl.innerHTML = st.connected
+              ? `<strong style="color:var(--sage)">Connected${st.username ? ` as @${esc(st.username)}` : ''}</strong> &middot; Queued: <strong>${st.counts?.queued || 0}</strong> &middot; Posted: <strong>${st.counts?.posted || 0}</strong> &middot; Failed: <strong>${st.counts?.failed || 0}</strong> &middot; Auto schedule: ${esc(st.schedule)}`
+              : `<strong>Not connected yet</strong> &middot; Paste a Pinterest API v5 token below or connect OAuth (Callback URL: <code class="mono">${esc(st.callbackUrl)}</code>) &middot; Queued: ${st.counts?.queued || 0}`;
+          }
+
+          const items = st.recent || [];
+          if (!items.length) {
+            listEl.textContent = 'Queue is empty — click "Load 28 Pre-Built Pins" to load all 28 Quietfold pins.';
+            return;
+          }
+          listEl.innerHTML = items
+            .slice(0, 10)
+            .map(
+              (p) => `
+              <div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px">
+                <div>
+                  <strong>${esc(p.title)}</strong>
+                  <span class="meta-text"> &middot; ${esc(p.board_name)}</span>
+                  ${p.error_message ? `<div style="color:#8b1e1e;font-size:12px">${esc(p.error_message)}</div>` : ''}
+                </div>
+                <div style="white-space:nowrap">
+                  ${p.pinterest_pin_id ? `<a href="https://www.pinterest.com/pin/${esc(p.pinterest_pin_id)}/" target="_blank" rel="noopener" style="color:var(--clay);text-decoration:underline;margin-right:8px">View Pin</a>` : ''}
+                  <span class="status-badge ${p.status === 'posted' ? 'paid' : ''}">${esc(p.status)}</span>
+                </div>
+              </div>
+            `
+            )
+            .join('');
+        } catch (err) {
+          const el = document.getElementById('pin-status-line');
+          if (el) el.textContent = err.message;
+        }
       }
 
       function renderOrders(orders) {
@@ -418,6 +491,71 @@
           }
         }
       });
+
+      document.getElementById('pin-oauth-btn')?.addEventListener('click', async () => {
+        try {
+          const res = await api('/api/admin/pinterest/connect-url');
+          if (res.url) window.location.href = res.url;
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+
+      document.getElementById('pin-token-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('pin-access-token');
+        const accessToken = input?.value?.trim() || '';
+        if (!accessToken) return;
+        try {
+          const res = await api('/api/admin/pinterest/token', {
+            method: 'POST',
+            body: JSON.stringify({ accessToken }),
+          });
+          input.value = '';
+          if (res.warning) showToast(res.warning, true);
+          else showToast(`Pinterest connected as @${res.username || 'account'} and 28 pins queued!`);
+          await loadPinterestStatus();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+
+      document.getElementById('pin-seed-btn')?.addEventListener('click', async () => {
+        try {
+          const res = await api('/api/admin/pinterest/seed', { method: 'POST' });
+          showToast(`Pinterest queue synced (${res.total} pins ready).`);
+          await loadPinterestStatus();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+
+      document.getElementById('pin-post-now-btn')?.addEventListener('click', async () => {
+        try {
+          const res = await api('/api/admin/pinterest/post-now', { method: 'POST' });
+          showToast(`Published pin "${res.title}" to board "${res.boardName}"!`);
+          await loadPinterestStatus();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+
+      document.getElementById('pin-retry-btn')?.addEventListener('click', async () => {
+        try {
+          const res = await api('/api/admin/pinterest/retry-failed', { method: 'POST' });
+          showToast(`Re-queued ${res.requeued} failed pins.`);
+          await loadPinterestStatus();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('pinterest') === 'connected') {
+        showToast(`Pinterest account ${urlParams.get('user') ? '@' + urlParams.get('user') : ''} connected & 28 pins queued!`);
+      } else if (urlParams.get('pinterest') === 'error') {
+        showToast(`Pinterest connection error: ${urlParams.get('reason') || 'unknown'}`, true);
+      }
 
       if (adminSecret) {
         loadOverview().catch(() => {

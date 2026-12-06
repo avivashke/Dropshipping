@@ -1,6 +1,14 @@
 import { Hono } from 'hono';
 import type { Env } from '../types';
 import { buildAndSendDailyDigest, sendTrackingUpdateEmail } from '../services/email';
+import {
+  buildPinterestAuthorizeUrl,
+  getPinterestProfile,
+  getStoredPinterestToken,
+  publishNextQueuedPin,
+  savePinterestTokens,
+  seedPinterestQueue,
+} from '../services/pinterest';
 
 export const adminRoutes = new Hono<{ Bindings: Env }>();
 
@@ -168,4 +176,95 @@ adminRoutes.patch('/contacts/:id', async (c) => {
 adminRoutes.post('/digest/send', async (c) => {
   const result = await buildAndSendDailyDigest(c.env);
   return c.json(result);
+});
+
+adminRoutes.get('/pinterest/status', async (c) => {
+  const tokenRow = await getStoredPinterestToken(c.env);
+  const [countsRes, recentRes] = await Promise.all([
+    c.env.DB.prepare('SELECT status, COUNT(*) as cnt FROM pinterest_queue GROUP BY status').all<{
+      status: string;
+      cnt: number;
+    }>(),
+    c.env.DB.prepare(
+      'SELECT id, product_slug, board_name, title, status, pinterest_pin_id, error_message, posted_at, created_at FROM pinterest_queue ORDER BY COALESCE(posted_at, created_at) DESC LIMIT 20'
+    ).all(),
+  ]);
+
+  const counts: Record<string, number> = { queued: 0, posted: 0, failed: 0 };
+  for (const r of countsRes.results || []) counts[r.status] = Number(r.cnt || 0);
+
+  let username = tokenRow?.username || null;
+  if (tokenRow && !username) {
+    const profile = await getPinterestProfile(c.env);
+    username = profile?.username || null;
+  }
+
+  return c.json({
+    connected: Boolean(tokenRow?.access_token),
+    username,
+    hasOAuthApp: Boolean(c.env.PINTEREST_CLIENT_ID && c.env.PINTEREST_CLIENT_SECRET),
+    callbackUrl: `${new URL(c.req.url).origin}/api/pinterest/callback`,
+    schedule: '3 pins/day (11:00, 16:00, 21:00 UTC)',
+    counts,
+    recent: recentRes.results || [],
+  });
+});
+
+adminRoutes.get('/pinterest/connect-url', async (c) => {
+  try {
+    const origin = new URL(c.req.url).origin || c.env.APP_URL;
+    const url = await buildPinterestAuthorizeUrl(c.env, origin);
+    return c.json({ url });
+  } catch (err) {
+    return c.json({ error: err instanceof Error ? err.message : 'Unable to build OAuth URL.' }, 400);
+  }
+});
+
+adminRoutes.post('/pinterest/token', async (c) => {
+  try {
+    const body = (await c.req.json()) as { accessToken?: string; refreshToken?: string };
+    const accessToken = (body.accessToken || '').trim();
+    const refreshToken = (body.refreshToken || '').trim() || null;
+    if (!accessToken || accessToken.length < 15) {
+      return c.json({ error: 'Please paste a valid Pinterest API v5 access token.' }, 400);
+    }
+
+    await savePinterestTokens(c.env, { accessToken, refreshToken });
+    const profile = await getPinterestProfile(c.env);
+    if (!profile) {
+      return c.json(
+        {
+          ok: true,
+          warning:
+            'Token saved, but /v5/user_account check failed. Verify token scopes include user_accounts:read, boards:write, pins:write.',
+        },
+        200
+      );
+    }
+
+    const origin = new URL(c.req.url).origin || c.env.APP_URL;
+    await seedPinterestQueue(c.env, origin);
+    return c.json({ ok: true, username: profile.username, accountType: profile.account_type || 'BUSINESS' });
+  } catch (err) {
+    return c.json({ error: err instanceof Error ? err.message : 'Failed to save Pinterest token.' }, 400);
+  }
+});
+
+adminRoutes.post('/pinterest/seed', async (c) => {
+  const origin = new URL(c.req.url).origin || c.env.APP_URL;
+  const result = await seedPinterestQueue(c.env, origin);
+  return c.json({ ok: true, ...result });
+});
+
+adminRoutes.post('/pinterest/post-now', async (c) => {
+  const origin = new URL(c.req.url).origin || c.env.APP_URL;
+  const result = await publishNextQueuedPin(c.env, origin);
+  return c.json(result, result.posted ? 200 : 400);
+});
+
+adminRoutes.post('/pinterest/retry-failed', async (c) => {
+  const res = await c.env.DB.prepare(
+    `UPDATE pinterest_queue SET status = 'queued', error_message = NULL WHERE status = 'failed'`
+  ).run();
+  return c.json({ ok: true, requeued: res.meta?.changes || 0 });
 });

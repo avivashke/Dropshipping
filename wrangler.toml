@@ -10,7 +10,8 @@ compatibility_flags = ["nodejs_compat"]
 # ]
 
 [triggers]
-crons = ["0 7 * * *"]
+# 07:00 UTC daily email digest + 11:00, 16:00, 21:00 UTC automated Pinterest posting (3 pins/day)
+crons = ["0 7 * * *", "0 11,16,21 * * *"]
 
 [assets]
 directory = "./public"
@@ -19,7 +20,7 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "quietfold-db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "33d711ee-9c99-4553-a083-eca9b3b2d430"
 
 [vars]
 APP_NAME = "Quietfold"
