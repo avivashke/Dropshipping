@@ -1,21 +1,8 @@
-node_modules
-.next
-.open-next
-out
-build
-.DS_Store
-*.tsbuildinfo
-next-env.d.ts
-
-# secrets — never commit these
+node_modules/
+.wrangler/
+.dev.vars
 .env
 .env.local
-.env.production
-.env.*.local
-.dev.vars
-.wrangler
-.dev.vars.*
-!.dev.vars.example
-
-# local ops state: pin queue, drip log, reports
-data/
+dist/
+*.log
+.DS_Store

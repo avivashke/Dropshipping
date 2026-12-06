@@ -1,16 +1,29 @@
-# Copy to .dev.vars to run the Worker locally with `bunx wrangler dev`.
-# These are only for `wrangler dev` — `next dev` reads .env.local instead.
-# Never commit .dev.vars.
+# Copy to .dev.vars for local wrangler dev testing (never commit real secrets)
+# Without Paddle/Resend/Gemini keys, the store runs in automatic Demo/Sandbox & Free AI fallback mode.
 
-NEXT_PUBLIC_SITE_URL=http://127.0.0.1:8787
-NEXT_PUBLIC_IONBLINK_KEY=
+PADDLE_ENV=sandbox
+PADDLE_API_KEY=
+PADDLE_CLIENT_TOKEN=
+PADDLE_WEBHOOK_SECRET=
 
-STRIPE_SECRET_KEY=
-STRIPE_WEBHOOK_SECRET=
-DOWNLOAD_SECRET=
+# Optional Paddle catalog Price IDs (when unset, inline dynamic prices are created via POST /transactions)
+PADDLE_PRICE_WEEKLY=
+PADDLE_PRICE_DAILY=
+PADDLE_PRICE_HABIT=
+PADDLE_PRICE_HOME=
+PADDLE_PRICE_BUDGET=
+PADDLE_PRICE_BUNDLE=
+
+# AI Content Engine (Gemini 2.5 Flash primary -> Free Web Pool -> Smart Template fallback)
+GEMINI_API_KEY=
+OPENROUTER_API_KEY=
+HF_TOKEN=
+
+# Transactional Emails & Daily Digest (Resend API)
 RESEND_API_KEY=
-RESEND_FROM="Quietfold <hello@quietfold.co>"
-AGENTMAIL_API_KEY=
-AGENTMAIL_INBOX=aviv-3162@agentmail.to
-AGENTMAIL_WEBHOOK_SECRET=
-ADMIN_TOKEN=
+EMAIL_FROM="Quietfold <onboarding@resend.dev>"
+OWNER_EMAIL=avivashke95@gmail.com
+
+# Admin Dashboard (/admin) & Signed PDF Downloads
+ADMIN_SECRET=change-me-to-a-strong-admin-password
+DOWNLOAD_SECRET=change-me-to-at-least-24-random-chars

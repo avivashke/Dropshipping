@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <rect width="128" height="128" rx="28" fill="#23201C"/>
+  <!-- Outer tactile paper sheet -->
+  <path d="M34 24H76L98 46V100C98 102.2 96.2 104 94 104H34C31.8 104 30 102.2 30 100V28C30 25.8 31.8 24 34 24Z" fill="#FBF8F1"/>
+  <!-- Terracotta quiet fold corner -->
+  <path d="M76 24L98 46H80C77.8 46 76 44.2 76 42V24Z" fill="#9E432B"/>
+  <!-- Minimalist planner layout grid inside the page -->
+  <rect x="42" y="42" width="24" height="5" rx="2.5" fill="#9E432B"/>
+  <rect x="42" y="56" width="44" height="4" rx="2" fill="#23201C" fill-opacity="0.82"/>
+  <rect x="42" y="67" width="38" height="3.5" rx="1.75" fill="#5C544B" fill-opacity="0.55"/>
+  <rect x="42" y="77" width="44" height="3.5" rx="1.75" fill="#5C544B" fill-opacity="0.45"/>
+  <!-- Checkmark circle accent -->
+  <circle cx="46" cy="91" r="4.5" fill="#4A5946"/>
+  <rect x="55" y="89" width="26" height="3.5" rx="1.75" fill="#5C544B" fill-opacity="0.55"/>
+</svg>

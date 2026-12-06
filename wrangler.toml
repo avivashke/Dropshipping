@@ -1,0 +1,31 @@
+name = "quietfold"
+main = "src/index.ts"
+compatibility_date = "2025-02-14"
+compatibility_flags = ["nodejs_compat"]
+
+# Uncomment once a custom domain is connected on Cloudflare DNS:
+# routes = [
+#   { pattern = "quietfold.co", custom_domain = true },
+#   { pattern = "www.quietfold.co", custom_domain = true }
+# ]
+
+[triggers]
+crons = ["0 7 * * *"]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "quietfold-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[vars]
+APP_NAME = "Quietfold"
+APP_URL = "https://quietfold.avivashke95.workers.dev"
+DEFAULT_CURRENCY = "USD"
+PADDLE_ENV = "sandbox"
+OWNER_EMAIL = "avivashke95@gmail.com"
+WHATSAPP_NUMBER = "972586735953"
+EMAIL_FROM = "Quietfold <onboarding@resend.dev>"

@@ -1,0 +1,55 @@
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import type { Env } from './types';
+import { storeRoutes } from './routes/store';
+import { checkoutRoutes } from './routes/checkout';
+import { aiRoutes } from './routes/ai';
+import { analyticsRoutes } from './routes/analytics';
+import { adminRoutes } from './routes/admin';
+import { buildAndSendDailyDigest } from './services/email';
+
+const app = new Hono<{ Bindings: Env }>();
+
+app.use('/api/*', cors());
+
+app.get('/api/health', (c) => {
+  return c.json({
+    ok: true,
+    service: c.env.APP_NAME || 'Quietfold',
+    paddleConfigured: Boolean(c.env.PADDLE_API_KEY),
+    paddleEnv: c.env.PADDLE_ENV || 'sandbox',
+    aiPrimary: c.env.GEMINI_API_KEY ? 'gemini-2.5-flash' : 'free-web-pool',
+    timestamp: new Date().toISOString(),
+  });
+});
+
+app.route('/api', storeRoutes);
+app.route('/api', checkoutRoutes);
+app.route('/api', aiRoutes);
+app.route('/api', analyticsRoutes);
+app.route('/api/admin', adminRoutes);
+
+app.all('*', async (c) => {
+  if (c.env.ASSETS) {
+    const url = new URL(c.req.url);
+    const cleanPath = url.pathname.replace(/\/+$/, '') || '/';
+    if (
+      cleanPath === '/terms' ||
+      cleanPath === '/privacy' ||
+      cleanPath === '/refunds' ||
+      cleanPath === '/admin'
+    ) {
+      url.pathname = `${cleanPath}.html`;
+      return c.env.ASSETS.fetch(new Request(url.toString(), c.req.raw));
+    }
+    return c.env.ASSETS.fetch(c.req.raw);
+  }
+  return c.text('Not Found', 404);
+});
+
+export default {
+  fetch: app.fetch,
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(buildAndSendDailyDigest(env));
+  },
+};

@@ -1,0 +1,31 @@
+{
+  "name": "Quietfold — Global Printable & Bound Planners",
+  "short_name": "Quietfold",
+  "description": "Calm undated planners delivered instantly as A4 & US Letter PDFs or spiral-bound worldwide via regional print hubs.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f7f1e7",
+  "theme_color": "#23201c",
+  "categories": ["shopping", "productivity", "lifestyle"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-name: Security, Typecheck & Build CI
+name: Security, Typecheck & Worker Dry-Run CI
 
 on:
   push:
@@ -20,6 +20,7 @@ jobs:
           cache: "npm"
       - run: npm ci --ignore-scripts
       - run: npm run typecheck
-      - run: npm run build
+      - run: npm run db:migrate:local
+      - run: npm run dry-run
       - run: npm audit --audit-level=high
         continue-on-error: true

@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quietfold — Calm Undated Printable &amp; Bound Planners | Worldwide Delivery</title>
+  <meta name="description" content="Undated printable planners and home systems delivered instantly as A4 &amp; US Letter PDFs — or spiral-bound worldwide from regional print hubs. Global checkout via Paddle." />
+  <meta name="theme-color" content="#23201c" />
+  <meta property="og:title" content="Quietfold — Printable &amp; Bound Planners for a Calmer Week" />
+  <meta property="og:description" content="Download instantly in A4 + US Letter or order regional print-on-demand delivery worldwide. Protected by a 30-day money-back guarantee." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="/images/hero.jpg" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="https://cdn.paddle.com/paddle/v2/paddle.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Store",
+    "name": "Quietfold",
+    "description": "Undated printable and print-on-demand planners delivered worldwide in A4 and US Letter formats.",
+    "url": "https://quietfold.avivashke95.workers.dev",
+    "currenciesAccepted": "USD, EUR, GBP",
+    "paymentAccepted": "Credit Card, PayPal, Apple Pay, Google Pay via Paddle"
+  }
+  </script>
+</head>
+<body>
+  <div class="top-bar">
+    <strong>Bundle &amp; Save 15%</strong> on any 2+ planners &middot; Free Worldwide Print Shipping over $45 &middot; Instant A4 + US Letter PDFs &middot; 30-Day Guarantee
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand-logo" data-track="logo_home">
+        <img src="/favicon.svg" alt="Quietfold logo" class="brand-icon" />
+        <span class="brand-name">Quietfold</span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Primary navigation">
+        <a href="#shop" data-track="nav_shop">Shop Planners</a>
+        <a href="#shipping" data-track="nav_shipping">Shipping Estimator</a>
+        <a href="#ai-studio" data-track="nav_ai_studio">AI Copy Studio</a>
+        <a href="#orders" data-track="nav_orders">My Orders</a>
+        <a href="#contact" data-track="nav_contact">Contact</a>
+      </nav>
+
+      <div class="header-actions">
+        <label for="currency-select" class="hidden">Currency</label>
+        <select id="currency-select" class="currency-select" aria-label="Select currency">
+          <option value="USD">USD ($)</option>
+          <option value="EUR">EUR (€)</option>
+          <option value="GBP">GBP (£)</option>
+        </select>
+
+        <button type="button" id="install-app-btn" class="btn btn-ghost btn-sm install-desktop" data-track="install_app_header">
+          Install App
+        </button>
+
+        <button type="button" id="open-cart-btn" class="btn btn-primary btn-sm cart-btn" data-track="open_cart_header">
+          Cart <span id="cart-count-badge" class="cart-badge">0</span>
+        </button>
+
+        <button type="button" id="mobile-menu-open" class="mobile-menu-btn" aria-label="Open menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-nav-drawer" class="mobile-nav-drawer hidden" role="dialog" aria-modal="true" aria-label="Mobile menu">
+    <div class="mobile-nav-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="brand-logo">
+          <img src="/favicon.svg" alt="" class="brand-icon" />
+          <span class="brand-name">Quietfold</span>
+        </div>
+        <button type="button" id="mobile-menu-close" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+
+      <nav class="mobile-nav-links">
+        <a href="#shop" class="mobile-nav-link">Shop Planners</a>
+        <a href="#shipping" class="mobile-nav-link">Global Shipping Estimator</a>
+        <a href="#freebie" class="mobile-nav-link">Free Reset Checklist</a>
+        <a href="#ai-studio" class="mobile-nav-link">AI Copy &amp; SEO Studio</a>
+        <a href="#orders" class="mobile-nav-link">My Orders &amp; Downloads</a>
+        <a href="#contact" class="mobile-nav-link">Contact Us</a>
+      </nav>
+
+      <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--border);padding-top:16px">
+        <button type="button" id="install-app-mobile" class="btn btn-clay">Install Quietfold App</button>
+        <a href="https://wa.me/972586735953?text=Hi%20Quietfold%2C%20I%20have%20a%20question%20about%20the%20planners" target="_blank" rel="noopener" class="btn btn-secondary" data-track-wa="mobile_menu_whatsapp">
+          Chat on WhatsApp (058-6735953)
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <p class="eyebrow">Global Paper-First Commerce Studio</p>
+          <h1>Calm undated planners. Instant PDF or printed to your desk.</h1>
+          <p class="hero-lead">
+            Thoughtfully gridded pages for weekly planning, deep work, habits, home routines, and monthly budgets. Download immediately in A4 &amp; US Letter — or add spiral-bound delivery dispatched from regional print hubs across the US, UK, EU, Canada, Australia &amp; Israel.
+          </p>
+          <div class="hero-cta">
+            <a href="#shop" class="btn btn-primary" data-track="hero_shop_cta">Browse Planners</a>
+            <button type="button" id="hero-bundle-btn" class="btn btn-clay" data-track="hero_bundle_cta">
+              Add Complete Collection — Save 41%
+            </button>
+            <a href="#freebie" class="btn btn-ghost" data-track="hero_free_sample">Free 2-Page Sample</a>
+          </div>
+
+          <div class="trust-row">
+            <div class="trust-item"><span class="trust-dot"></span><span>Paddle Merchant of Record (Tax Included)</span></div>
+            <div class="trust-item"><span class="trust-dot"></span><span>Instant A4 + US Letter PDFs Forever</span></div>
+            <div class="trust-item"><span class="trust-dot"></span><span>Regional Print Hubs in 5 Continents</span></div>
+            <div class="trust-item"><span class="trust-dot"></span><span>30-Day No-Questions Refund Guarantee</span></div>
+          </div>
+        </div>
+
+        <div class="hero-media">
+          <div class="hero-photo-frame">
+            <img src="/images/hero.jpg" alt="Quietfold undated printable planner spreads arranged on a wooden desk" />
+            <div class="hero-caption-strip">
+              <span><strong>Undated &amp; Reusable</strong> &middot; Print at home, iPad Goodnotes, or Bound</span>
+              <span class="mono" style="color:var(--clay);font-weight:600" id="hero-mode-badge">USD</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Catalog -->
+    <section id="shop" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">The Collection</p>
+            <h2>Choose your format and build your calm system</h2>
+          </div>
+          <p class="meta-text" style="max-width:400px">
+            Buy any 2+ individual planners for an automatic <strong>15% bundle discount</strong>, or grab the Complete Collection to save 41%.
+          </p>
+        </div>
+
+        <div class="controls-bar">
+          <div class="pill-group" role="tablist" aria-label="Fulfillment Edition">
+            <button type="button" class="pill-btn active" data-edition="digital">Instant Digital PDF (A4 + Letter)</button>
+            <button type="button" class="pill-btn" data-edition="print_and_digital">Printed &amp; Bound Worldwide + PDF</button>
+          </div>
+
+          <div class="pill-group" role="tablist" aria-label="Product Category">
+            <button type="button" class="pill-btn active" data-category="all">All</button>
+            <button type="button" class="pill-btn" data-category="planners">Planners</button>
+            <button type="button" class="pill-btn" data-category="bundles">Bundles</button>
+            <button type="button" class="pill-btn" data-category="home">Home &amp; Finance</button>
+          </div>
+        </div>
+
+        <div id="product-grid" class="product-grid"></div>
+
+        <!-- Complete Collection Feature Upsell Banner -->
+        <div class="bundle-banner">
+          <div>
+            <p class="eyebrow" style="color:#f3c4b5">Most Popular Upgrade &middot; Save 41%</p>
+            <h3>The Complete Quietfold Collection (30 Pages)</h3>
+            <p>
+              Includes all five planners — Weekly Reset, Daily Focus, Habit Tracker, Home Systems Binder, and Simple Budget — plus the bonus Reset Checklist in both A4 and US Letter.
+            </p>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;align-items:flex-start">
+            <div>
+              <span id="bundle-banner-price" class="mono" style="font-size:28px;font-weight:700;color:#fbf8f1">$39</span>
+              <span id="bundle-banner-compare" class="mono" style="font-size:15px;color:#b8ac9b;text-decoration:line-through;margin-left:8px">$66</span>
+            </div>
+            <button type="button" id="bundle-banner-cta" class="btn btn-clay" data-track="bundle_banner_add">
+              Add Complete Collection to Cart
+            </button>
+            <span style="font-size:12px;color:#c2b7a6">Use promo code <strong style="color:#fbf8f1">WELCOME10</strong> for an extra 10% off</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Global Shipping & Delivery Estimator -->
+    <section id="shipping" class="section">
+      <div class="container">
+        <div class="split-grid">
+          <div>
+            <p class="eyebrow">Global Dropshipping &amp; Print-on-Demand</p>
+            <h2 style="font-size:clamp(1.75rem,3vw,2.35rem);margin-bottom:14px">
+              Shipping &amp; Delivery Time Calculator
+            </h2>
+            <p style="margin-bottom:18px">
+              Every Quietfold order unlocks your printable A4 &amp; US Letter PDFs in seconds. Prefer a tactile, heavy-stock spiral-bound edition delivered to your door? We route printing to the regional hub closest to your destination to cut transit time and eliminate customs delays.
+            </p>
+            <ul style="padding-left:18px;display:grid;gap:8px;color:var(--ink-body);font-size:14.5px">
+              <li><strong>Instant Digital Edition:</strong> Zero shipping fee, instant download + 30-day re-download link via email.</li>
+              <li><strong>Printed &amp; Bound Edition:</strong> 120gsm uncoated cream stock, flat-lay metal coil, tracked dispatch from US, UK, EU, CA &amp; AU hubs.</li>
+              <li><strong>Free Global Print Shipping</strong> automatically unlocked on orders over $45 (or equivalent in EUR/GBP).</li>
+              <li><strong>Global Tax Compliance:</strong> Paddle acts as Merchant of Record — VAT/GST/sales tax calculated clearly before payment.</li>
+            </ul>
+          </div>
+
+          <div class="panel panel-strong">
+            <h3 style="font-size:21px;margin-bottom:14px">Estimate your arrival date</h3>
+            <div class="form-row-2">
+              <div class="field">
+                <label for="shipping-country-select">Destination Country / Region</label>
+                <select id="shipping-country-select">
+                  <option value="US">United States</option>
+                  <option value="GB">United Kingdom</option>
+                  <option value="EU">European Union (DE, FR, NL, ES, IT...)</option>
+                  <option value="IL">Israel</option>
+                  <option value="CA">Canada</option>
+                  <option value="AU">Australia &amp; New Zealand</option>
+                  <option value="ROW">Rest of World (140+ countries)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="shipping-mode-select">Edition Type</label>
+                <select id="shipping-mode-select">
+                  <option value="print_and_digital">Printed &amp; Bound + Instant PDF</option>
+                  <option value="digital">Instant Digital PDF Only</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="shipping-estimate-result" class="estimate-grid">
+              <div class="estimate-stat">
+                <strong id="est-arrival">Calculating...</strong>
+                <span>Estimated Delivery Window</span>
+              </div>
+              <div class="estimate-stat">
+                <strong id="est-cost">$6.90</strong>
+                <span>Tracked Print Shipping</span>
+              </div>
+              <div class="estimate-stat">
+                <strong id="est-hub">Regional Hub</strong>
+                <span>Fulfillment Print Center</span>
+              </div>
+              <div class="estimate-stat">
+                <strong id="est-carrier">Tracked Courier</strong>
+                <span>Primary Carrier</span>
+              </div>
+            </div>
+
+            <p id="est-tax-note" class="meta-text" style="margin-bottom:14px"></p>
+            <button type="button" id="est-switch-printed-btn" class="btn btn-secondary btn-sm" data-track="shipping_try_printed">
+              Switch Catalog to Printed &amp; Bound Edition
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Free Checklist Lead Magnet -->
+    <section id="freebie" class="section section-alt">
+      <div class="container">
+        <div class="panel" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;align-items:center">
+          <div>
+            <p class="eyebrow">Try Our Paper Layout Free</p>
+            <h2 style="font-size:clamp(1.6rem,2.8vw,2.1rem);margin-bottom:10px">
+              Download The Reset Checklist (2-Page PDF)
+            </h2>
+            <p class="meta-text" style="margin-bottom:18px">
+              Generated live on Cloudflare Workers in print-ready A4 &amp; US Letter. Test how Quietfold prints on your home printer or opens in Goodnotes before spending a dollar.
+            </p>
+            <form id="newsletter-form" class="form-row-2" style="margin-bottom:12px">
+              <div class="field">
+                <label for="newsletter-email" class="hidden">Email</label>
+                <input type="email" id="newsletter-email" required placeholder="you@example.com (optional for instant download)" />
+              </div>
+              <button type="submit" class="btn btn-primary" data-track="freebie_subscribe">Get Free PDFs</button>
+            </form>
+            <div id="newsletter-feedback" class="hidden" style="margin-top:10px"></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+              <a href="/api/free-checklist?size=a4" class="btn btn-ghost btn-sm" data-track="free_pdf_a4">Direct Download A4 PDF</a>
+              <a href="/api/free-checklist?size=letter" class="btn btn-ghost btn-sm" data-track="free_pdf_letter">Direct Download US Letter PDF</a>
+            </div>
+          </div>
+          <div>
+            <img src="/images/checklist.jpg" alt="The Reset Checklist free two-page printable preview" style="border-radius:var(--radius-md);border:1px solid var(--border);aspect-ratio:4/3;object-fit:cover;width:100%" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI Content Studio (Gemini + Free Web Model Pool + Smart Template Fallback) -->
+    <section id="ai-studio" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">AI Commerce &amp; Merchandising Engine</p>
+            <h2>Generate Product Descriptions, Paid Ads &amp; SEO/GEO Copy</h2>
+          </div>
+          <p class="meta-text" style="max-width:440px">
+            Powered by a modular 3-tier AI pipeline: <strong>Gemini 2.5 Flash</strong> &rarr; <strong>Free Open Model Pool</strong> (Pollinations / OpenRouter / HuggingFace) &rarr; <strong>Editorial Template Engine</strong>. Saved to Cloudflare D1.
+          </p>
+        </div>
+
+        <div class="split-grid">
+          <form id="ai-form" class="panel panel-strong form-stack">
+            <div class="field">
+              <label for="ai-product-select">Choose a Quietfold Product (or enter custom below)</label>
+              <select id="ai-product-select">
+                <option value="weekly-reset-planner">The Weekly Reset Planner</option>
+                <option value="daily-focus-planner">The Daily Focus Planner</option>
+                <option value="habit-tracker-pack">The Habit Tracker Pack</option>
+                <option value="home-systems-binder">The Home Systems Binder</option>
+                <option value="simple-budget-planner">The Simple Budget Planner</option>
+                <option value="complete-collection">The Complete Quietfold Collection</option>
+                <option value="">Custom Dropshipping Product...</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="ai-custom-name">Custom Product Name (optional override)</label>
+              <input type="text" id="ai-custom-name" placeholder="e.g. Minimalist Linen Desk Organizer" />
+            </div>
+
+            <div class="form-row-2">
+              <div class="field">
+                <label for="ai-market">Target Market</label>
+                <select id="ai-market">
+                  <option value="Global (US, UK, EU, IL, AU)">Global (US, UK, EU, IL, AU)</option>
+                  <option value="United States & Canada">United States &amp; Canada</option>
+                  <option value="United Kingdom & Europe">United Kingdom &amp; Europe</option>
+                  <option value="Israel & Middle East">Israel &amp; Middle East</option>
+                  <option value="Australia & New Zealand">Australia &amp; New Zealand</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="ai-content-type">Content Focus</label>
+                <select id="ai-content-type">
+                  <option value="full_kit">Full Kit (Description + Ads + SEO/GEO)</option>
+                  <option value="description">High-Converting Product Description</option>
+                  <option value="ad_copy">Meta, TikTok &amp; Pinterest Ads</option>
+                  <option value="seo_geo">SEO &amp; GEO AI-Search Pack</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="ai-audience">Target Audience</label>
+              <input type="text" id="ai-audience" value="Remote workers, freelancers, and busy households" />
+            </div>
+
+            <div id="ai-error" class="alert-error hidden"></div>
+            <button type="submit" id="ai-submit-btn" class="btn btn-primary" data-track="ai_generate_submit">
+              Generate Merchandising &amp; Ad Kit
+            </button>
+          </form>
+
+          <div id="ai-result-panel" class="panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
+              <h3 style="font-size:20px" id="ai-out-headline">Live AI Output Preview</h3>
+              <span id="ai-provider-badge" class="provider-pill">Ready</span>
+            </div>
+            <p id="ai-out-desc" class="meta-text">
+              Pick any planner or type a custom product on the left and click Generate to produce copy-ready product descriptions, Meta/TikTok/Pinterest ads, and Google/ChatGPT GEO metadata.
+            </p>
+            <div id="ai-out-sections" class="hidden">
+              <div class="ai-block">
+                <h4>Meta / Instagram &amp; TikTok Ad Angles</h4>
+                <p id="ai-meta-ad" style="font-size:14px;margin-bottom:8px"></p>
+                <p id="ai-tiktok-ad" style="font-size:13.5px;color:var(--ink-muted);margin-bottom:6px"></p>
+                <p id="ai-pinterest-ad" style="font-size:13.5px;color:var(--ink-muted)"></p>
+              </div>
+              <div class="ai-block">
+                <h4>SEO &amp; GEO (AI Search Citations)</h4>
+                <p id="ai-seo-title" style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:4px"></p>
+                <p id="ai-geo-summary" style="font-size:13.5px;margin-bottom:10px"></p>
+                <div id="ai-keywords" class="kw-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Global Activity Feed -->
+    <section class="section section-alt">
+      <div class="container">
+        <div class="section-head" style="margin-bottom:20px">
+          <div>
+            <p class="eyebrow">Verified Storefront Pulse</p>
+            <h2>Recent Global Orders</h2>
+          </div>
+          <span class="meta-text">Instant PDF &amp; regional print-hub dispatches worldwide</span>
+        </div>
+        <div id="activity-feed" class="activity-strip"></div>
+      </div>
+    </section>
+
+    <!-- Customer My Orders Portal -->
+    <section id="orders" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Customer Self-Service</p>
+            <h2>My Orders, Tracking &amp; Re-Downloads</h2>
+          </div>
+          <p class="meta-text">Look up any order using your Order ID (<span class="mono">QF-...</span>) or email address.</p>
+        </div>
+
+        <div class="panel panel-strong" style="max-width:780px">
+          <form id="order-lookup-form" class="form-row-2" style="align-items:end">
+            <div class="field">
+              <label for="order-lookup-input">Order ID or Email Address</label>
+              <input type="text" id="order-lookup-input" required placeholder="QF-A1B2C3D4E5 or you@example.com" />
+            </div>
+            <button type="submit" class="btn btn-primary" data-track="my_orders_lookup">Track Order</button>
+          </form>
+          <div id="order-lookup-error" class="alert-error hidden" style="margin-top:14px"></div>
+          <div id="order-lookup-results" style="margin-top:18px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="section section-alt">
+      <div class="container">
+        <div class="split-grid">
+          <div>
+            <p class="eyebrow">Direct Studio Support</p>
+            <h2 style="font-size:clamp(1.75rem,3vw,2.3rem);margin-bottom:12px">
+              Questions, custom bundles, or wholesale inquiries?
+            </h2>
+            <p style="margin-bottom:18px">
+              Every message goes straight to our studio inbox (<a href="mailto:avivashke95@gmail.com" style="color:var(--clay);text-decoration:underline">avivashke95@gmail.com</a>) and is tracked in our D1 support desk. Prefer instant messaging? Tap WhatsApp anytime.
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:10px">
+              <a href="https://wa.me/972586735953?text=Hi%20Quietfold%2C%20I%20need%20help%20with%20an%20order" target="_blank" rel="noopener" class="btn btn-primary" data-track-wa="contact_section_whatsapp">
+                Message on WhatsApp (058-6735953)
+              </a>
+              <a href="/refunds" class="btn btn-ghost">30-Day Refund Policy</a>
+            </div>
+          </div>
+
+          <form id="contact-form" class="panel panel-strong form-stack">
+            <div class="form-row-2">
+              <div class="field">
+                <label for="contact-name">Your Name</label>
+                <input type="text" id="contact-name" required placeholder="Alex Morgan" />
+              </div>
+              <div class="field">
+                <label for="contact-email">Email Address</label>
+                <input type="email" id="contact-email" required placeholder="alex@example.com" />
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="field">
+                <label for="contact-subject">Topic</label>
+                <select id="contact-subject">
+                  <option value="Product Question">Product Question</option>
+                  <option value="Order & Shipping Status">Order &amp; Shipping Status</option>
+                  <option value="Refund Request (30-Day Guarantee)">Refund Request (30-Day Guarantee)</option>
+                  <option value="Bulk / Team Licensing">Bulk / Team Licensing</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="contact-order-id">Order ID (optional)</label>
+                <input type="text" id="contact-order-id" placeholder="QF-..." />
+              </div>
+            </div>
+            <div class="field">
+              <label for="contact-message">Message</label>
+              <textarea id="contact-message" rows="4" required placeholder="How can we help?"></textarea>
+            </div>
+            <div id="contact-feedback" class="hidden"></div>
+            <button type="submit" id="contact-submit-btn" class="btn btn-clay">Send Message</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand-logo" style="margin-bottom:12px">
+            <img src="/favicon.svg" alt="Quietfold" class="brand-icon" />
+            <span class="brand-name" style="color:#fbf8f1">Quietfold</span>
+          </div>
+          <p style="font-size:14px;max-width:300px;margin-bottom:12px">
+            Calm undated planners delivered instantly as A4 &amp; US Letter PDFs or spiral-bound worldwide from regional print hubs.
+          </p>
+          <p style="font-size:12.5px;color:#a99e8f">
+            Payments &amp; global VAT/sales tax processed securely by <strong>Paddle.com</strong> as Merchant of Record.
+          </p>
+        </div>
+
+        <div>
+          <h4>Store</h4>
+          <ul class="footer-links">
+            <li><a href="#shop">All Planners</a></li>
+            <li><a href="#shipping">Shipping Estimator</a></li>
+            <li><a href="#freebie">Free Reset Checklist</a></li>
+            <li><a href="#ai-studio">AI Copy Studio</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Customer Care</h4>
+          <ul class="footer-links">
+            <li><a href="#orders">My Orders &amp; Tracking</a></li>
+            <li><a href="#contact">Contact Support</a></li>
+            <li><a href="https://wa.me/972586735953" target="_blank" rel="noopener" data-track-wa="footer_whatsapp">WhatsApp: 058-6735953</a></li>
+            <li><a href="/admin">Admin Dashboard</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Legal (Paddle Verified)</h4>
+          <ul class="footer-links">
+            <li><a href="/terms">Terms of Service</a></li>
+            <li><a href="/privacy">Privacy Policy</a></li>
+            <li><a href="/refunds">Refund Policy (30-Day)</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; <span id="footer-year"></span> Quietfold Studio (Aviv Ashkenazi). All rights reserved.</span>
+        <span>Cloudflare Workers + D1 &middot; Paddle Billing MoR</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Cart & Checkout Slide-Out Drawer -->
+  <div id="cart-drawer" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Shopping cart">
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <h3 style="font-size:21px">Your Cart</h3>
+        <button type="button" id="close-cart-btn" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- Edition toggle inside cart -->
+        <div class="pill-group" style="width:100%;justify-content:center">
+          <button type="button" class="pill-btn active" data-cart-edition="digital" style="flex:1">Instant Digital PDF</button>
+          <button type="button" class="pill-btn" data-cart-edition="print_and_digital" style="flex:1">Printed + PDF</button>
+        </div>
+
+        <!-- Free Shipping / Bundle Progress -->
+        <div id="cart-progress-box" class="upsell-box hidden">
+          <div id="cart-progress-text" style="font-size:13px;font-weight:600;color:var(--ink)"></div>
+          <div class="progress-track"><div id="cart-progress-fill" class="progress-fill" style="width:0%"></div></div>
+        </div>
+
+        <div id="cart-items-container"></div>
+
+        <!-- Smart In-Cart Upsell -->
+        <div id="cart-upsell-box" class="upsell-box hidden">
+          <p class="eyebrow" style="margin-bottom:4px">Smart Bundle Suggestion</p>
+          <div id="cart-upsell-content"></div>
+        </div>
+
+        <!-- Checkout Form -->
+        <form id="checkout-form" class="form-stack hidden">
+          <div class="field">
+            <label for="checkout-email">Email Address (for PDF links &amp; receipt)</label>
+            <input type="email" id="checkout-email" required placeholder="you@example.com" />
+          </div>
+          <div class="form-row-2">
+            <div class="field">
+              <label for="checkout-name">Full Name</label>
+              <input type="text" id="checkout-name" placeholder="Alex Morgan" />
+            </div>
+            <div class="field">
+              <label for="checkout-country">Country / Region</label>
+              <select id="checkout-country">
+                <option value="US">United States</option>
+                <option value="GB">United Kingdom</option>
+                <option value="EU">European Union</option>
+                <option value="IL">Israel</option>
+                <option value="CA">Canada</option>
+                <option value="AU">Australia / NZ</option>
+                <option value="ROW">Rest of World</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="checkout-address-field" class="field hidden">
+            <label for="checkout-address">Shipping Street Address, City &amp; Postal Code</label>
+            <input type="text" id="checkout-address" placeholder="123 Market St, Apt 4B, Austin, TX 78701" />
+          </div>
+
+          <div class="form-row-2" style="align-items:end">
+            <div class="field">
+              <label for="checkout-promo">Promo Code (try WELCOME10)</label>
+              <input type="text" id="checkout-promo" placeholder="WELCOME10" />
+            </div>
+            <button type="button" id="apply-promo-btn" class="btn btn-secondary btn-sm" style="height:44px">Apply Code</button>
+          </div>
+
+          <div id="checkout-error" class="alert-error hidden"></div>
+          <div id="checkout-success-box" class="alert-success hidden"></div>
+
+          <button type="submit" id="checkout-submit-btn" class="btn btn-clay" style="width:100%">
+            Proceed to Secure Checkout
+          </button>
+          <p class="meta-text" style="font-size:12px;text-align:center">
+            By paying you agree to our <a href="/terms" style="text-decoration:underline">Terms</a>, <a href="/privacy" style="text-decoration:underline">Privacy</a>, and <a href="/refunds" style="text-decoration:underline">30-Day Refund Policy</a>.
+          </p>
+        </form>
+      </div>
+
+      <div class="drawer-foot" id="cart-summary-foot"></div>
+    </div>
+  </div>
+
+  <!-- Product Quick-View Modal -->
+  <div id="quickview-modal" class="overlay overlay-center hidden" role="dialog" aria-modal="true" aria-label="Product details">
+    <div class="modal-card" id="quickview-body"></div>
+  </div>
+
+  <!-- iOS / Manual PWA Install Instructions Modal -->
+  <div id="ios-install-modal" class="overlay overlay-center hidden" role="dialog" aria-modal="true" aria-label="Install Quietfold App">
+    <div class="modal-card" style="max-width:460px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <h3 style="font-size:22px">Install Quietfold App</h3>
+        <button type="button" id="ios-install-close" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+      <p class="meta-text" style="margin-bottom:16px">
+        Add Quietfold to your home screen for instant mobile access to your cart, orders, and printable PDFs.
+      </p>
+      <ol style="padding-left:20px;display:grid;gap:10px;color:var(--ink-body);font-size:14.5px;margin-bottom:18px">
+        <li><strong>On iPhone / iPad (Safari):</strong> Tap the <strong>Share</strong> icon (square with upward arrow) in the bottom toolbar, then tap <strong>Add to Home Screen</strong>.</li>
+        <li><strong>On Android (Chrome):</strong> Tap the three-dot browser menu and choose <strong>Install App</strong> or <strong>Add to Home screen</strong>.</li>
+      </ol>
+      <button type="button" id="ios-install-done" class="btn btn-primary" style="width:100%">Got it</button>
+    </div>
+  </div>
+
+  <!-- Floating WhatsApp Chat Button -->
+  <a
+    href="https://wa.me/972586735953?text=Hi%20Quietfold%2C%20I%27d%20love%20to%20ask%20about%20your%20planners"
+    target="_blank"
+    rel="noopener"
+    class="whatsapp-fab"
+    aria-label="Chat with Quietfold on WhatsApp"
+    data-track-wa="floating_whatsapp_fab"
+  >
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.34.14 11.91c0 2.1.55 4.15 1.59 5.96L0 24l6.3-1.65a11.88 11.88 0 0 0 5.76 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.47-8.42zm-8.46 18.33h-.01a9.89 9.89 0 0 1-5.04-1.38l-.36-.21-3.74.98 1-3.65-.24-.38a9.85 9.85 0 0 1-1.51-5.26c0-5.46 4.44-9.9 9.91-9.9 2.65 0 5.14 1.03 7.01 2.91a9.84 9.84 0 0 1 2.9 7c0 5.47-4.45 9.89-9.92 9.89zm5.44-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/>
+    </svg>
+    <span>WhatsApp Us</span>
+  </a>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
