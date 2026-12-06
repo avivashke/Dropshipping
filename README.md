@@ -1,5 +1,14 @@
 # Quietfold — Global Printable & Print-on-Demand Commerce Platform
 
+[![Live Site](https://img.shields.io/badge/Live%20Store-quietfold.workers.dev-F38020?style=flat-square&logo=cloudflare&logoColor=white)](https://quietfold.avivashke95.workers.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Hono](https://img.shields.io/badge/Hono-4.7-E36002?style=flat-square&logo=hono&logoColor=white)](https://hono.dev/)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20D1-F38020?style=flat-square&logo=cloudflare&logoColor=white)](https://developers.cloudflare.com/workers/)
+[![PayPal Checkout](https://img.shields.io/badge/Billing-PayPal%20Orders%20v2-00457C?style=flat-square&logo=paypal&logoColor=white)](https://developer.paypal.com/docs/api/orders/v2/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](./LICENSE)
+
+**Live Storefront:** [quietfold.avivashke95.workers.dev](https://quietfold.avivashke95.workers.dev)
+
 Production-ready global storefront built on **Cloudflare Workers + Static Assets + Cloudflare D1 (SQLite)**, **PayPal Checkout Orders v2 REST API** (Visa, Mastercard, American Express & PayPal via guest card checkout), on-demand **`pdf-lib`** A4 & US Letter PDF generation, a 3-tier **AI Content Studio**, first-party **D1 Analytics + Daily Email Digest**, a password-protected **Admin Command Center**, and full **Mobile PWA** support.
 
 ---
