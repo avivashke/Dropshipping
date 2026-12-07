@@ -707,9 +707,19 @@
       return;
     }
 
-    const waEl = target.closest('[data-track-wa]');
-    if (waEl) {
-      track('whatsapp_click', waEl.dataset.trackWa || 'whatsapp');
+    const openChatEl = target.closest('[data-open-chat]');
+    if (openChatEl) {
+      e.preventDefault();
+      const source = openChatEl.dataset.openChat || 'floating_whatsapp_fab';
+      if (source === 'floating_whatsapp_fab') toggleChatWidget(source);
+      else openChatWidget(source);
+      return;
+    }
+
+    const quickChatEl = target.closest('[data-chat-quick]');
+    if (quickChatEl) {
+      const q = quickChatEl.dataset.chatQuick || '';
+      if (q) sendChatMessage(q, 'Quick Topic');
       return;
     }
 
@@ -943,6 +953,157 @@
       }
     } finally {
       if (btn) btn.disabled = false;
+    }
+  });
+
+  // On-Page Local Chat Widget (stays 100% inside the page — never redirects away)
+  const CHAT_STORAGE_KEY = 'quietfold_chat_v1';
+  const CHAT_CONTACT_KEY = 'quietfold_chat_contact_v1';
+  const chatWidget = document.getElementById('qf-chat-widget');
+  const chatMessagesEl = document.getElementById('chat-messages');
+  const chatFabBtn = document.getElementById('chat-fab-btn');
+  const chatContactInput = document.getElementById('chat-contact-input');
+  const chatMessageInput = document.getElementById('chat-message-input');
+  const chatSendBtn = document.getElementById('chat-send-btn');
+
+  let chatMessages = loadChatHistory();
+  if (chatContactInput) {
+    chatContactInput.value = localStorage.getItem(CHAT_CONTACT_KEY) || '';
+    chatContactInput.addEventListener('change', () => {
+      try {
+        localStorage.setItem(CHAT_CONTACT_KEY, chatContactInput.value.trim());
+      } catch {
+        // ignore
+      }
+    });
+  }
+
+  function nowTimeLabel() {
+    return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function loadChatHistory() {
+    try {
+      const raw = localStorage.getItem(CHAT_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed.slice(-30);
+    } catch {
+      // ignore
+    }
+    return [
+      {
+        role: 'bot',
+        text: 'Hi! Welcome to Quietfold Studio. Ask anything about our A4 & US Letter printable planners, worldwide print delivery, or your order — right here on this page.',
+        time: nowTimeLabel(),
+      },
+    ];
+  }
+
+  function saveChatHistory() {
+    try {
+      localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chatMessages.slice(-30)));
+    } catch {
+      // ignore
+    }
+  }
+
+  function renderChatMessages() {
+    if (!chatMessagesEl) return;
+    chatMessagesEl.innerHTML = chatMessages
+      .map(
+        (m) => `
+        <div class="chat-bubble ${m.role === 'user' ? 'user' : 'bot'}">
+          <div>${escapeHtml(m.text)}</div>
+          <span class="chat-time">${escapeHtml(m.time || '')}</span>
+        </div>
+      `
+      )
+      .join('');
+    chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+  }
+
+  function openChatWidget(source) {
+    mobileDrawer?.classList.add('hidden');
+    if (!chatWidget) return;
+    chatWidget.classList.remove('hidden');
+    chatFabBtn?.setAttribute('aria-expanded', 'true');
+    renderChatMessages();
+    chatMessageInput?.focus();
+    track('whatsapp_click', source || 'chat_open');
+  }
+
+  function closeChatWidget() {
+    chatWidget?.classList.add('hidden');
+    chatFabBtn?.setAttribute('aria-expanded', 'false');
+  }
+
+  function toggleChatWidget(source) {
+    if (!chatWidget) return;
+    if (chatWidget.classList.contains('hidden')) openChatWidget(source);
+    else closeChatWidget();
+  }
+
+  async function sendChatMessage(text, topic) {
+    const clean = String(text || '').trim();
+    if (!clean) return;
+
+    const contact = chatContactInput?.value?.trim() || '';
+    if (contact) {
+      try {
+        localStorage.setItem(CHAT_CONTACT_KEY, contact);
+      } catch {
+        // ignore
+      }
+    }
+
+    chatMessages.push({ role: 'user', text: clean, time: nowTimeLabel() });
+    saveChatHistory();
+    renderChatMessages();
+
+    if (chatSendBtn) chatSendBtn.disabled = true;
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: clean,
+          contact,
+          topic: topic || 'On-Page Chat',
+        }),
+      });
+      const data = await res.json();
+      const replyText =
+        res.ok && data.reply
+          ? data.reply
+          : 'Received! Our team has been notified and will get right back to you.';
+      chatMessages.push({ role: 'bot', text: replyText, time: nowTimeLabel() });
+      saveChatHistory();
+      renderChatMessages();
+    } catch {
+      chatMessages.push({
+        role: 'bot',
+        text: 'Thanks for your message! Please leave your email or phone above and try once more if your connection dropped.',
+        time: nowTimeLabel(),
+      });
+      saveChatHistory();
+      renderChatMessages();
+    } finally {
+      if (chatSendBtn) chatSendBtn.disabled = false;
+    }
+  }
+
+  document.getElementById('chat-close-btn')?.addEventListener('click', closeChatWidget);
+  document.getElementById('chat-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = chatMessageInput?.value?.trim() || '';
+    if (!msg) return;
+    if (chatMessageInput) chatMessageInput.value = '';
+    await sendChatMessage(msg, 'Direct Chat');
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && chatWidget && !chatWidget.classList.contains('hidden')) {
+      closeChatWidget();
     }
   });
 

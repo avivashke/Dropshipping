@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quietfold-v2';
+const CACHE_NAME = 'quietfold-v3';
 const STATIC_ASSETS = [
   '/',
   '/styles.css',
