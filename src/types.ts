@@ -15,6 +15,7 @@ export interface Env {
   PINTEREST_CLIENT_ID?: string;
   PINTEREST_CLIENT_SECRET?: string;
   GEMINI_API_KEY?: string;
+  KIMI_BASE_URL?: string;
   OPENROUTER_API_KEY?: string;
   HF_TOKEN?: string;
   RESEND_API_KEY?: string;
@@ -27,6 +28,7 @@ export type PdfKind = 'weekly' | 'daily' | 'habit' | 'home' | 'budget' | 'bundle
 export type FulfillmentType = 'digital' | 'print_and_digital';
 export type AiProvider =
   | 'gemini'
+  | 'kimi'
   | 'pollinations-free'
   | 'openrouter-free'
   | 'huggingface-free'

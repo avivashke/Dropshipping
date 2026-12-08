@@ -57,6 +57,40 @@ async function callGemini(prompt: string, apiKey: string): Promise<string | null
   }
 }
 
+async function callKimi(prompt: string, baseUrl: string): Promise<string | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 120_000);
+  try {
+    const url = `${baseUrl.replace(/\/+$/, '')}/v1/chat/completions`;
+    const res = await fetch(url, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'kimi-k3',
+        messages: [
+          {
+            role: 'system',
+            content:
+              'You are a senior e-commerce copywriter, paid-social strategist, and SEO/GEO expert. Return ONLY valid JSON.',
+          },
+          { role: 'user', content: prompt },
+        ],
+        temperature: 0.72,
+      }),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    return data.choices?.[0]?.message?.content || null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function callPollinationsFree(prompt: string): Promise<string | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 11_000);
@@ -309,6 +343,14 @@ Return ONLY valid JSON with this exact schema:
 
   let rawText: string | null = null;
   let provider: AiProvider = 'template';
+
+  // Tier 0: Local Kimi K3 via an OpenAI-compatible bridge (KIMI_BASE_URL).
+  // Runs on the operator's own machine; highest priority when configured.
+  if (env.KIMI_BASE_URL) {
+    attemptedProviders.push('kimi-k3-local');
+    rawText = await callKimi(prompt, env.KIMI_BASE_URL);
+    if (rawText) provider = 'kimi';
+  }
 
   // Tier 1: Google Gemini 2.5 Flash (when GEMINI_API_KEY is configured)
   if (env.GEMINI_API_KEY) {
