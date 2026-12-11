@@ -12,7 +12,7 @@
     "db:migrate:remote": "wrangler d1 migrations apply quietfold-db --remote"
   },
   "dependencies": {
-    "hono": "^4.7.4",
+    "hono": "^5.0.0",
     "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
