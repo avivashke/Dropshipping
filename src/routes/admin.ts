@@ -316,10 +316,26 @@ adminRoutes.post('/marketing-drafts/generate', async (c) => {
   }
 });
 
+adminRoutes.post('/marketing-drafts/guard-check', async (c) => {
+  // Regression guard: prove the draft-only guard throws when publishing is attempted.
+  // Safe: generateMarketingDrafts throws before any DB write when draftOnly is false.
+  try {
+    await generateMarketingDrafts(c.env, { draftOnly: false });
+    return c.json({ threw: false }, 200);
+  } catch (err) {
+    return c.json({ threw: true, error: err instanceof Error ? err.message : String(err) }, 400);
+  }
+});
+
 adminRoutes.patch('/marketing-drafts/:id', async (c) => {
   const id = c.req.param('id');
   const body = (await c.req.json()) as { status?: string; title?: string; body?: string };
+  // Admin approval queue can never publish: 'published' is not an allowed transition.
+  const allowedStatuses = new Set(['draft', 'approved', 'rejected']);
   if (body.status) {
+    if (!allowedStatuses.has(body.status)) {
+      return c.json({ error: 'Invalid status (publish is not allowed via admin).' }, 400);
+    }
     const updated = await updateDraftStatus(c.env, id, body.status, 'admin');
     if (!updated) return c.json({ error: 'Invalid status or draft not found' }, 400);
     return c.json({ draft: updated });
