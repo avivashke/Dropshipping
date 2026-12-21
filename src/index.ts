@@ -46,6 +46,12 @@ app.all('*', async (c) => {
       url.pathname = `${cleanPath}.html`;
       return c.env.ASSETS.fetch(new Request(url.toString(), c.req.raw));
     }
+    // SPA fallback: Pinterest pin traffic (and any /product/:slug link) lands on
+    // the storefront buying page instead of a 404. Assets use absolute paths.
+    if (cleanPath.startsWith('/product/')) {
+      url.pathname = '/';
+      return c.env.ASSETS.fetch(new Request(url.toString(), c.req.raw));
+    }
     return c.env.ASSETS.fetch(c.req.raw);
   }
   return c.text('Not Found', 404);
