@@ -2,6 +2,18 @@ import { Hono } from 'hono';
 import type { Env } from '../types';
 import { buildAndSendDailyDigest, sendTrackingUpdateEmail } from '../services/email';
 import {
+  createMarketingDraft,
+  createUtmLink,
+  deleteMarketingDraft,
+  generateMarketingDrafts,
+  getMarketingDraft,
+  listGeoChecks,
+  listMarketingDrafts,
+  listUtmLinks,
+  recordGeoCheck,
+  updateDraftStatus,
+} from '../services/marketing';
+import {
   buildPinterestAuthorizeUrl,
   getPinterestProfile,
   getStoredPinterestToken,
@@ -267,4 +279,130 @@ adminRoutes.post('/pinterest/retry-failed', async (c) => {
     `UPDATE pinterest_queue SET status = 'queued', error_message = NULL WHERE status = 'failed'`
   ).run();
   return c.json({ ok: true, requeued: res.meta?.changes || 0 });
+});
+
+// ---------- Marketing drafts approval queue (local, default unpublished/draft) ----------
+
+adminRoutes.get('/marketing-drafts', async (c) => {
+  const channel = c.req.query('channel') || undefined;
+  const status = c.req.query('status') || undefined;
+  const productSlug = c.req.query('product') || undefined;
+  const limit = Number(c.req.query('limit') || 50);
+  const items = await listMarketingDrafts(c.env, { channel, status, productSlug, limit });
+  return c.json({ items });
+});
+
+adminRoutes.get('/marketing-drafts/:id', async (c) => {
+  const row = await getMarketingDraft(c.env, c.req.param('id'));
+  if (!row) return c.json({ error: 'Draft not found' }, 404);
+  return c.json({ draft: row });
+});
+
+adminRoutes.post('/marketing-drafts/generate', async (c) => {
+  try {
+    const body = (await c.req.json().catch(() => ({}))) as {
+      productSlug?: string;
+      channels?: string[];
+    };
+    const origin = new URL(c.req.url).origin || c.env.APP_URL;
+    const result = await generateMarketingDrafts(c.env, {
+      productSlug: body.productSlug,
+      channels: body.channels,
+      origin,
+    });
+    return c.json({ ok: true, ...result });
+  } catch (err) {
+    return c.json({ error: err instanceof Error ? err.message : 'Generate failed' }, 400);
+  }
+});
+
+adminRoutes.patch('/marketing-drafts/:id', async (c) => {
+  const id = c.req.param('id');
+  const body = (await c.req.json()) as { status?: string; title?: string; body?: string };
+  if (body.status) {
+    const updated = await updateDraftStatus(c.env, id, body.status, 'admin');
+    if (!updated) return c.json({ error: 'Invalid status or draft not found' }, 400);
+    return c.json({ draft: updated });
+  }
+  // allow editing title/body while in draft
+  const existing = await getMarketingDraft(c.env, id);
+  if (!existing) return c.json({ error: 'Draft not found' }, 404);
+  if (existing.status !== 'draft') {
+    return c.json({ error: 'Only draft rows can be edited.' }, 400);
+  }
+  await c.env.DB.prepare(
+    `UPDATE marketing_drafts SET title = COALESCE(?, title), body = COALESCE(?, body), updated_at = datetime('now') WHERE id = ?`
+  )
+    .bind(body.title ?? null, body.body ?? null, id)
+    .run();
+  const updated = await getMarketingDraft(c.env, id);
+  return c.json({ draft: updated });
+});
+
+adminRoutes.delete('/marketing-drafts/:id', async (c) => {
+  const ok = await deleteMarketingDraft(c.env, c.req.param('id'));
+  if (!ok) return c.json({ error: 'Draft not found' }, 404);
+  return c.json({ ok: true });
+});
+
+// ---------- UTM links ----------
+
+adminRoutes.get('/utm-links', async (c) => {
+  const items = await listUtmLinks(c.env, Number(c.req.query('limit') || 100));
+  return c.json({ items });
+});
+
+adminRoutes.post('/utm-links', async (c) => {
+  try {
+    const body = (await c.req.json()) as {
+      slug?: string;
+      destinationUrl?: string;
+      source?: string;
+      medium?: string;
+      campaign?: string;
+    };
+    if (!body.slug || !body.destinationUrl || !body.source) {
+      return c.json({ error: 'slug, destinationUrl, source are required' }, 400);
+    }
+    const row = await createUtmLink(c.env, {
+      slug: body.slug,
+      destinationUrl: body.destinationUrl,
+      source: body.source,
+      medium: body.medium,
+      campaign: body.campaign,
+    });
+    return c.json({ link: row });
+  } catch (err) {
+    return c.json({ error: err instanceof Error ? err.message : 'Create failed' }, 400);
+  }
+});
+
+// ---------- GEO visibility checks ----------
+
+adminRoutes.get('/geo-checks', async (c) => {
+  const items = await listGeoChecks(c.env, Number(c.req.query('limit') || 100));
+  return c.json({ items });
+});
+
+adminRoutes.post('/geo-checks', async (c) => {
+  try {
+    const body = (await c.req.json()) as {
+      query?: string;
+      engine?: string;
+      cited?: boolean;
+      snippet?: string;
+    };
+    if (!body.query || !body.engine) {
+      return c.json({ error: 'query and engine are required' }, 400);
+    }
+    const row = await recordGeoCheck(c.env, {
+      query: body.query,
+      engine: body.engine,
+      cited: body.cited,
+      snippet: body.snippet,
+    });
+    return c.json({ check: row });
+  } catch (err) {
+    return c.json({ error: err instanceof Error ? err.message : 'Record failed' }, 400);
+  }
 });

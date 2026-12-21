@@ -9,6 +9,7 @@ import {
   loadProductsFromDb,
 } from '../services/catalog';
 import { verifyDownloadToken } from '../services/token';
+import { getUtmLinkBySlug, incrementUtmClick } from '../services/marketing';
 import { buildPdf, fileNameFor, productsForSlugs } from '../services/pdf/build';
 import type { SizeKey } from '../services/pdf/sheet';
 
@@ -178,4 +179,14 @@ storeRoutes.post('/newsletter', async (c) => {
   } catch {
     return c.json({ error: 'Unable to subscribe right now.' }, 400);
   }
+});
+
+storeRoutes.get('/go/:slug', async (c) => {
+  const slug = c.req.param('slug');
+  const link = await getUtmLinkBySlug(c.env, slug);
+  if (!link) {
+    return c.redirect(`${new URL(c.req.url).origin}/`, 302);
+  }
+  c.executionCtx.waitUntil(incrementUtmClick(c.env, slug));
+  return c.redirect(link.destination_url, 302);
 });
