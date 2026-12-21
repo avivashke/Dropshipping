@@ -148,8 +148,14 @@ export async function deleteMarketingDraft(env: Env, id: string): Promise<boolea
 
 export async function generateMarketingDrafts(
   env: Env,
-  options?: { productSlug?: string; channels?: string[]; origin?: string }
+  options?: { productSlug?: string; channels?: string[]; origin?: string; draftOnly?: boolean }
 ): Promise<{ created: number; ids: string[] }> {
+  // Draft-only guard: this function only ever creates 'draft' rows.
+  // It never publishes, sends, or posts. draftOnly defaults to true.
+  const draftOnly = options?.draftOnly !== false;
+  if (!draftOnly) {
+    throw new Error('generateMarketingDrafts is draft-only; publishing is not allowed.');
+  }
   const origin = (options?.origin || env.APP_URL || 'https://quietfold.avivashke95.workers.dev').replace(/\/+$/, '');
   const channels = (options?.channels || ['pinterest', 'instagram', 'seo']).filter((c) => VALID_CHANNELS.has(c));
   const products =

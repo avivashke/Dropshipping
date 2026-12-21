@@ -21,6 +21,7 @@ export interface Env {
   RESEND_API_KEY?: string;
   ADMIN_SECRET?: string;
   DOWNLOAD_SECRET?: string;
+  MARKETING_DRAFT_ONLY?: string;
 }
 
 export type SupportedCurrency = 'USD' | 'EUR' | 'GBP';

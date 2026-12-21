@@ -57,9 +57,18 @@ export default {
     if (controller.cron === '0 7 * * *') {
       ctx.waitUntil(buildAndSendDailyDigest(env));
     } else if (controller.cron === '0 8 * * 1') {
-      ctx.waitUntil(
-        generateMarketingDrafts(env, { origin: env.APP_URL }).then(() => undefined).catch(() => undefined)
-      );
+      // DRAFT-ONLY GUARD: weekly cron may only create marketing drafts.
+      // It never publishes, sends, or posts. generateMarketingDrafts hardcodes
+      // status='draft' and the approval queue requires manual approve/publish.
+      if (env.MARKETING_DRAFT_ONLY === 'false') {
+        console.warn('Marketing draft cron disabled by MARKETING_DRAFT_ONLY=false');
+      } else {
+        ctx.waitUntil(
+          generateMarketingDrafts(env, { origin: env.APP_URL, draftOnly: true })
+            .then(() => undefined)
+            .catch(() => undefined)
+        );
+      }
     } else {
       ctx.waitUntil(publishNextQueuedPin(env));
     }

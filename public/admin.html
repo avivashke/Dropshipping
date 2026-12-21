@@ -140,6 +140,40 @@
           <div id="pin-queue-list" class="meta-text">Loading pin queue...</div>
         </div>
 
+        <!-- Marketing Drafts Approval Queue (drafts only, never auto-publish) -->
+        <div class="admin-section">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px">
+            <div>
+              <h2 style="margin-bottom:2px">Marketing Drafts Approval Queue</h2>
+              <p class="meta-text" id="md-status-line">Drafts only — never auto-published or sent. Approve or reject each draft manually.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" id="md-generate-btn" class="btn btn-primary btn-sm">Generate Drafts</button>
+              <button type="button" id="md-refresh-btn" class="btn btn-secondary btn-sm">Refresh</button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+            <select id="md-filter-channel" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px">
+              <option value="">All channels</option>
+              <option value="pinterest">Pinterest</option>
+              <option value="instagram">Instagram</option>
+              <option value="seo">SEO</option>
+              <option value="email">Email</option>
+            </select>
+            <select id="md-filter-status" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px">
+              <option value="">All statuses</option>
+              <option value="draft">Draft</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+              <option value="published">Published</option>
+            </select>
+            <input type="text" id="md-filter-product" placeholder="product slug (optional)" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;min-width:180px" />
+          </div>
+
+          <div id="md-list" class="meta-text">Loading marketing drafts...</div>
+        </div>
+
         <!-- Top Countries & Recent AI Content -->
         <div class="split-grid">
           <div class="admin-section" style="margin-bottom:0">
@@ -225,6 +259,7 @@
         renderCountries(data.topCountries24h || []);
         renderAiHistory(data.generatedContent || []);
         await loadPinterestStatus();
+        await loadMarketingDrafts();
       }
 
       async function loadPinterestStatus() {
@@ -271,6 +306,59 @@
           const el = document.getElementById('pin-status-line');
           if (el) el.textContent = err.message;
         }
+      }
+
+      async function loadMarketingDrafts() {
+        try {
+          const channel = document.getElementById('md-filter-channel')?.value || '';
+          const status = document.getElementById('md-filter-status')?.value || '';
+          const product = document.getElementById('md-filter-product')?.value?.trim() || '';
+          const params = new URLSearchParams();
+          if (channel) params.set('channel', channel);
+          if (status) params.set('status', status);
+          if (product) params.set('product', product);
+          params.set('limit', '100');
+          const data = await api(`/api/admin/marketing-drafts?${params.toString()}`);
+          renderMarketingDrafts(data.items || []);
+        } catch (err) {
+          const el = document.getElementById('md-list');
+          if (el) el.textContent = err.message;
+        }
+      }
+
+      function renderMarketingDrafts(items) {
+        const el = document.getElementById('md-list');
+        if (!el) return;
+        if (!items.length) {
+          el.textContent = 'No marketing drafts yet. Click "Generate Drafts" to create drafts (status: draft).';
+          return;
+        }
+        el.innerHTML = items
+          .map((d) => {
+            const statusColor = d.status === 'approved' ? 'paid' : d.status === 'rejected' ? '' : '';
+            return `
+              <div style="border-bottom:1px solid var(--border);padding:12px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px">
+                <div style="max-width:720px;flex:1;min-width:260px">
+                  <div style="margin-bottom:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                    <span class="status-badge ${statusColor}">${esc(d.status)}</span>
+                    <span class="kw-chip" style="margin:0">${esc(d.channel)}</span>
+                    ${d.product_slug ? `<span class="meta-text" style="font-size:12px">${esc(d.product_slug)}</span>` : ''}
+                  </div>
+                  <div style="font-size:14px;font-weight:600;margin-bottom:3px">${esc(d.title)}</div>
+                  <p style="font-size:13px;color:var(--ink-body);white-space:pre-wrap;max-height:90px;overflow:auto">${esc(d.body)}</p>
+                  ${d.link_url ? `<div style="font-size:11.5px;color:var(--ink-muted);margin-top:4px">${esc(d.link_url)}</div>` : ''}
+                </div>
+                <div style="display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap">
+                  ${d.status === 'draft' ? `
+                    <button type="button" class="btn btn-primary btn-sm" data-md-approve="${esc(d.id)}">Approve</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-md-reject="${esc(d.id)}">Reject</button>
+                  ` : ''}
+                  <button type="button" class="btn btn-ghost btn-sm" data-md-delete="${esc(d.id)}">Delete</button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
       }
 
       function renderOrders(orders) {
@@ -547,6 +635,63 @@
           await loadPinterestStatus();
         } catch (err) {
           showToast(err.message, true);
+        }
+      });
+
+      document.getElementById('md-generate-btn')?.addEventListener('click', async () => {
+        try {
+          const res = await api('/api/admin/marketing-drafts/generate', { method: 'POST', body: JSON.stringify({}) });
+          showToast(`Generated ${res.created} marketing drafts (all status: draft).`);
+          await loadMarketingDrafts();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+
+      document.getElementById('md-refresh-btn')?.addEventListener('click', () => loadMarketingDrafts().catch((e) => showToast(e.message, true)));
+      document.getElementById('md-filter-channel')?.addEventListener('change', () => loadMarketingDrafts().catch((e) => showToast(e.message, true)));
+      document.getElementById('md-filter-status')?.addEventListener('change', () => loadMarketingDrafts().catch((e) => showToast(e.message, true)));
+      document.getElementById('md-filter-product')?.addEventListener('change', () => loadMarketingDrafts().catch((e) => showToast(e.message, true)));
+
+      document.addEventListener('click', async (e) => {
+        const approveBtn = e.target.closest('[data-md-approve]');
+        if (approveBtn) {
+          try {
+            await api(`/api/admin/marketing-drafts/${encodeURIComponent(approveBtn.dataset.mdApprove)}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ status: 'approved' }),
+            });
+            showToast('Draft approved (still not published).');
+            await loadMarketingDrafts();
+          } catch (err) {
+            showToast(err.message, true);
+          }
+          return;
+        }
+        const rejectBtn = e.target.closest('[data-md-reject]');
+        if (rejectBtn) {
+          try {
+            await api(`/api/admin/marketing-drafts/${encodeURIComponent(rejectBtn.dataset.mdReject)}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ status: 'rejected' }),
+            });
+            showToast('Draft rejected.');
+            await loadMarketingDrafts();
+          } catch (err) {
+            showToast(err.message, true);
+          }
+          return;
+        }
+        const deleteBtn = e.target.closest('[data-md-delete]');
+        if (deleteBtn) {
+          try {
+            await api(`/api/admin/marketing-drafts/${encodeURIComponent(deleteBtn.dataset.mdDelete)}`, { method: 'DELETE' });
+            showToast('Draft deleted.');
+            await loadMarketingDrafts();
+          } catch (err) {
+            showToast(err.message, true);
+          }
+          return;
         }
       });
 
