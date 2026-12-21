@@ -308,7 +308,6 @@ export const DEFAULT_PRODUCTS: Product[] = [
     ],
     goodFor: ['Overwhelmed renters', 'Busy parents', 'Fridge-plan lovers', 'ADHD-friendly routines'],
     pdf: 'reset',
-    draft: true,
   },
 ];
 

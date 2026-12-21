@@ -250,5 +250,41 @@
     "board": "FREE PRINTABLE PDF",
     "link": "https://quietfold.avivashke95.workers.dev/product/reset-checklist",
     "alt": "Free printable checklist PDF pin showing weekly and home reset pages"
+  },
+  {
+    "file": "/pins/gentle-weekly-reset-1.png",
+    "product": "gentle-weekly-reset",
+    "title": "Gentle Weekly Reset Printable — One Room a Day, 20 Minutes, A4 + US Letter",
+    "description": "Print the fridge page, tick one zone a day. 15 undated pages: weekly zone plan, morning/evening resets, 5 room resets, guests-coming reset. Instant PDF.",
+    "board": "WEEKLY RESET",
+    "link": "https://quietfold.avivashke95.workers.dev/product/gentle-weekly-reset",
+    "alt": "Gentle Weekly Reset printable kit — one room a day, twenty minutes, fifteen undated pages, A4 and US Letter PDF, fridge weekly zone plan"
+  },
+  {
+    "file": "/pins/gentle-weekly-reset-2.png",
+    "product": "gentle-weekly-reset",
+    "title": "20-Minute Kitchen Reset Checklist — Printable Cleaning by Room",
+    "description": "Counters, sink, fridge, bins, floor. Timer on, stop when it dings. Part of the Gentle Weekly Reset Kit, A4 + US Letter undated.",
+    "board": "PRINTABLE CLEANING SCHEDULE",
+    "link": "https://quietfold.avivashke95.workers.dev/product/gentle-weekly-reset",
+    "alt": "Twenty-minute kitchen reset checklist printable — counters, sink, fridge, bins, floor; part of the Gentle Weekly Reset Kit"
+  },
+  {
+    "file": "/pins/gentle-weekly-reset-3.png",
+    "product": "gentle-weekly-reset",
+    "title": "10-Minute Guests Are Coming Reset — Emergency Cleaning Printable",
+    "description": "Bathroom, kitchen, living, air + light in 10 minutes. The page you print before the doorbell.",
+    "board": "HOME RESET",
+    "link": "https://quietfold.avivashke95.workers.dev/product/gentle-weekly-reset",
+    "alt": "Ten-minute guests coming emergency cleaning reset printable — bathroom, kitchen, living, air and light"
+  },
+  {
+    "file": "/pins/gentle-weekly-reset-4.png",
+    "product": "gentle-weekly-reset",
+    "title": "Morning + Evening Reset Routine Printable — 5 Minutes Each",
+    "description": "Two tiny checklists that stop mess becoming a project. Goodnotes or home print, undated forever.",
+    "board": "EVENING RESET",
+    "link": "https://quietfold.avivashke95.workers.dev/product/gentle-weekly-reset",
+    "alt": "Morning and evening reset routine printable — five minutes each, undated, part of the Gentle Weekly Reset Kit"
   }
 ]

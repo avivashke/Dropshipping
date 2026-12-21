@@ -13,6 +13,7 @@ const PRODUCT_BOARDS: Record<string, string> = {
   'simple-budget-planner': 'Simple Printable Budget & Finance Planners',
   'complete-collection': 'Quietfold Minimalist Planner Bundles',
   'reset-checklist': 'Free Printable Checklists & Reset Guides',
+  'gentle-weekly-reset': 'Gentle Home Reset & Cleaning Routines',
 };
 
 interface SeedPinItem {
