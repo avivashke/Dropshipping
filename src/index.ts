@@ -9,6 +9,7 @@ import { adminRoutes } from './routes/admin';
 import { pinterestRoutes } from './routes/pinterest';
 import { buildAndSendDailyDigest } from './services/email';
 import { publishNextQueuedPin } from './services/pinterest';
+import { generateMarketingDrafts } from './services/marketing';
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -55,6 +56,10 @@ export default {
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext) {
     if (controller.cron === '0 7 * * *') {
       ctx.waitUntil(buildAndSendDailyDigest(env));
+    } else if (controller.cron === '0 8 * * 1') {
+      ctx.waitUntil(
+        generateMarketingDrafts(env, { origin: env.APP_URL }).then(() => undefined).catch(() => undefined)
+      );
     } else {
       ctx.waitUntil(publishNextQueuedPin(env));
     }
