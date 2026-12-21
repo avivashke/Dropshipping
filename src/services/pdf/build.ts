@@ -36,6 +36,10 @@ export async function buildPdf(products: Product[], size: SizeKey): Promise<Uint
   sheet.pdf.setSubject('Undated printable planner · A4 and US Letter');
   sheet.pdf.setCreator('quietfold.co');
   sheet.pdf.setProducer('Quietfold');
+  // Fixed dates keep output byte-stable across runs (reproducible print + download PDFs).
+  const fixedDate = new Date('2026-01-01T00:00:00.000Z');
+  sheet.pdf.setCreationDate(fixedDate);
+  sheet.pdf.setModificationDate(fixedDate);
   return sheet.pdf.save();
 }
 

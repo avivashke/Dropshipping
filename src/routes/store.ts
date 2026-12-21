@@ -15,7 +15,7 @@ import type { SizeKey } from '../services/pdf/sheet';
 export const storeRoutes = new Hono<{ Bindings: Env }>();
 
 storeRoutes.get('/catalog', async (c) => {
-  const products = await loadProductsFromDb(c.env.DB);
+  const products = (await loadProductsFromDb(c.env.DB)).filter((p) => !p.draft);
   const paypalEnv = c.env.PAYPAL_ENV === 'live' ? 'live' : 'sandbox';
   const cf = (c.req.raw as unknown as { cf?: { country?: string } }).cf;
 

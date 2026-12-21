@@ -282,6 +282,34 @@ export const DEFAULT_PRODUCTS: Product[] = [
     goodFor: ['Trying Quietfold', 'Calmer Sundays'],
     pdf: 'free',
   },
+  {
+    slug: 'gentle-weekly-reset',
+    name: 'The Gentle Weekly Reset Kit',
+    tagline: 'One room a day. Twenty minutes. A calm house, without the overwhelm.',
+    category: 'home',
+    kind: 'single',
+    priceUsdCents: 1200,
+    compareAtUsdCents: 1800,
+    printAddonUsdCents: 1400,
+    pageCount: 15,
+    imageUrl: '/images/gentle-weekly-reset.jpg',
+    badge: 'NEW',
+    bestseller: false,
+    summary:
+      'A 15-page undated viral-ready reset system: fridge-friendly weekly zone plan, morning and evening reset checklists, five room-by-room 20-minute room resets, a 10-minute guests-are-coming reset, brain dump, and 12-week reset tracker.',
+    includes: [
+      'Fridge-friendly weekly zone plan (Mon-Sun)',
+      'Morning + evening reset checklists',
+      'Five 20-minute room resets: kitchen, bathroom, living, bedroom, entrance',
+      '10-minute guests-are-coming emergency reset',
+      'Brain dump + tomorrow list',
+      '12-week reset tracker + monthly deep-zone page',
+      'A4 + US Letter print-ready PDFs (plus Goodnotes)',
+    ],
+    goodFor: ['Overwhelmed renters', 'Busy parents', 'Fridge-plan lovers', 'ADHD-friendly routines'],
+    pdf: 'reset',
+    draft: true,
+  },
 ];
 
 export function convertUsdCents(usdCents: number, currency: SupportedCurrency): number {
@@ -363,7 +391,7 @@ export function priceCart(params: {
 
   for (const input of params.items) {
     const product = getProduct(input.slug, params.products);
-    if (!product || product.priceUsdCents <= 0) continue;
+    if (!product || product.draft || product.priceUsdCents <= 0) continue;
     const qty = Math.min(20, Math.max(1, Math.floor(Number(input.qty) || 1)));
     const unitUsd =
       params.fulfillmentType === 'print_and_digital'

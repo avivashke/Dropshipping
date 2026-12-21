@@ -771,6 +771,124 @@ function freePages(s: Sheet) {
   });
 }
 
+/* ───────────────────────── Gentle Weekly Reset (viral hero) ───────────────────────── */
+
+function resetPages(s: Sheet) {
+  howToPage(
+    s,
+    "How to use — the 20-minute rule",
+    "One room a day. Set a timer for 20 minutes. When it dings, you stop — even if it is not perfect.",
+    [
+      { t: "Print the fridge page first", d: "Week of ______ on the fridge. One zone a day, ticked in pen. That page sells the habit." },
+      { t: "Do the room page, not the whole house", d: "Kitchen Monday, bathroom Tuesday — each room has its own 20-minute checklist." },
+      { t: "Morning + evening, 5 minutes each", d: "The two tiny checklists stop mess from becoming a project." },
+      { t: "Guests coming? Use the 10-minute page", d: "Bathroom, surfaces, smells, light. Doors can shake, but people only see five things." },
+      { t: "Full house? Do zones in order", d: "Kitchen, bathroom, living, bedroom, entrance — the order that makes the biggest difference first." },
+    ],
+    "A house that is 80% reset every day beats a house that is 100% reset once a month.",
+  );
+
+  simplePage(s, "The fridge weekly reset", "Print, pin to fridge, tick in pen. Week of ______________________", (c) => {
+    c.table({
+      head: ["Day", "20-min zone", "Done", "One thing left for tomorrow"],
+      rows: 7,
+      widths: [1, 2.2, 0.7, 3.2],
+      rowHeight: 32,
+      labels: [["Mon"], ["Tue"], ["Wed"], ["Thu"], ["Fri"], ["Sat"], ["Sun"]],
+    });
+    c.gap(2);
+    c.field("Deep zone this week (pick one, not all)", 1, 22);
+    c.gap(4);
+    c.field("Groceries / laundry / bins — the three jobs that always slip", 2);
+    c.gap(6);
+    c.box(66, { label: "One rule that keeps this house calm", lines: 1 });
+  });
+
+  simplePage(s, "Morning reset (5 min)", "Do before your phone. Coffee is allowed after step 3.", (c) => {
+    c.checks(["Make beds, open one window", "Empty dishwasher / start one load", "Clear kitchen counters", "Wipe bathroom sink + mirror", "Bin the overnight pile", "Shoes, keys, bag by the door", "Write today's ONE must-do"], { gap: 20 });
+    c.gap(8);
+    c.rule({ gap: 16 });
+    c.field("Today's must-do", 1, 24);
+    c.gap(6);
+    c.box(70, { label: "If today goes sideways, this still makes it a win", lines: 1 });
+  });
+
+  simplePage(s, "Evening reset (5 min)", "The page that makes tomorrow morning easy.", (c) => {
+    c.checks(["Dishes away, sink empty", "Surfaces cleared to one basket", "Tomorrow's clothes + bag out", "Bathroom towel + bin check", "Front door locked, lights off", "Phone on charge outside the bed", "Write tomorrow's first task"], { gap: 20 });
+    c.gap(8);
+    c.rule({ gap: 16 });
+    c.field("Tomorrow's first task", 1, 24);
+    c.gap(4);
+    c.sheet.rect(c.x, c.y, c.w, 62, { fill: TINT });
+    c.sheet.flow(c.x + 14, c.y + 14, "Done is a closed sink, clear counters, and a bag by the door. That is enough.", { size: 10, font: "italic", color: MUTED, width: c.w - 28 });
+  });
+
+  const rooms: [string, string[]][] = [
+    ["Kitchen reset (20 min)", ["Counters + hob wiped", "Sink empty, kettle filled", "Fridge: toss one expired item", "Take out bins if full", "Floor sweep (dry goods only)", "One drawer or shelf emptied"]],
+    ["Bathroom reset (20 min)", ["Toilet, sink, mirror", "Shower sprayed + squeegeed", "Fresh towel out", "Bin + empty toilet roll", "Floor sweep + mat shake", "One cupboard declutter"]],
+    ["Living reset (20 min)", ["Clear every flat surface", "Cushions shaken, one hoover pass", "Remote + chargers in one tray", "Coasters, mail, recycling sorted", "Lamp + window sill wipe", "One pile back where it lives"]],
+    ["Bedroom reset (20 min)", ["Strip + remake bed", "Dirty clothes to basket", "Lamp on, curtains open", "Dresser cleared in 3 piles", "Floor sweep", "Window open 10 minutes"]],
+    ["Entrance reset (20 min)", ["Shoes to rack, coats hung", "Post opened, binned, filed", "Keys + wallet in one spot", "Bag packed for tomorrow", "Umbrella + bin check", "Lightbulb tested, batteries logged"]],
+  ];
+  rooms.forEach(([title, items]) => {
+    simplePage(s, title, "Timer on 20 minutes. Stop when it dings.", (c) => {
+      c.checks(items, { gap: 22 });
+      c.gap(10);
+      c.rule({ gap: 16 });
+      c.field("What I will buy / replace (write it, do not go now)", 2);
+      c.gap(6);
+      c.box(74, { label: "Bought / fixed / booked", lines: 1 });
+    });
+  });
+
+  simplePage(s, "10-minute guests-are-coming reset", "For the knock at the door. In this order.", (c) => {
+    const blocks: [string, string[]][] = [
+      ["Minutes 0-3 · Bathroom", ["Lid down, sink wiped, mirror wiped", "Fresh hand towel out", "Bin emptied"]],
+      ["Minutes 3-6 · Kitchen", ["Counters cleared, dishes in sink", "Bin out if it smells", "One wipe of the hob"]],
+      ["Minutes 6-8 · Living", ["Surfaces cleared to a basket", "Cushions up, lamp on", "Shoes to the rack"]],
+      ["Minutes 8-10 · Air + light", ["Open windows / light a candle", "Coats on hooks, hallway clear", "Breathe. Open the door."]],
+    ];
+    blocks.forEach(([title, items]) => {
+      c.sheet.text(c.x, c.y, title, { size: 10, font: "bold", color: INK });
+      c.y += 16;
+      c.checks(items, { gap: 16 });
+      c.gap(6);
+      c.rule({ gap: 16 });
+    });
+  });
+
+  simplePage(s, "Brain dump", "Everything in your head, on paper, in 3 minutes.", (c) => {
+    c.lines(14, 24);
+    c.gap(4);
+    c.field("Three things that must happen this week", 2);
+  });
+
+  simplePage(s, "12-week reset tracker", "One dot per week you did at least 4 zones. Perfect is not the point.", (c) => {
+    c.dots(84, { cols: 12, size: 9, gapY: 34 });
+    c.gap(10);
+    c.field("Weeks marked", 1, 22);
+    c.gap(6);
+    c.box(70, { label: "What made a marked week easy?", lines: 1 });
+  });
+
+  simplePage(s, "Monthly deep zone", "One deep zone a month. Circle it, date it, do 20 minutes at a time.", (c) => {
+    c.checks(["Fridge deep clean + list", "Oven + extractor", "Wardrobe swap (season)", "Under-bed / storage boxes", "Windows inside", "Cupboard + pantry reset"], { cols: 2, gap: 20 });
+    c.gap(8);
+    c.table({ head: ["Month", "Deep zone", "Done"], rows: 12, widths: [1.2, 3, 0.8], labels: [["Jan"],["Feb"],["Mar"],["Apr"],["May"],["Jun"],["Jul"],["Aug"],["Sep"],["Oct"],["Nov"],["Dec"]] });
+  });
+
+  simplePage(s, "Notes", "Dot grid for the rest.", (c) => {
+    const step = 18;
+    const cols = Math.floor(c.w / step);
+    const rows = Math.floor((s.h - c.y - 56) / step);
+    for (let r = 0; r < rows; r++) {
+      for (let i = 0; i < cols; i++) {
+        c.sheet.circle(c.x + i * step + step / 2, c.y + r * step + step / 2, 0.65, { fill: HAIR });
+      }
+    }
+  });
+}
+
 /* ───────────────────────── Exports ───────────────────────── */
 
 export const RENDERERS: Record<Exclude<PdfKind, "bundle">, (s: Sheet, o?: Opts) => void> = {
@@ -863,6 +981,25 @@ export const RENDERERS: Record<Exclude<PdfKind, "bundle">, (s: Sheet, o?: Opts) 
       });
     }
     budgetPages(s);
+  },
+  reset: (s, o) => {
+    if (o?.cover !== false) {
+      coverPage(s, {
+        kicker: "Quietfold Studio · Viral Hero 01",
+        title: "The Gentle Weekly Reset Kit",
+        subtitle:
+          "One room a day. Twenty minutes. A calm house without the overwhelm. Undated, fridge-friendly, and made to be shared.",
+        bullets: [
+          "Fridge weekly zone plan (Mon-Sun)",
+          "Morning + evening 5-minute resets",
+          "Five 20-minute room resets",
+          "10-minute guests-are-coming reset",
+          "Brain dump, 12-week tracker, monthly deep zone",
+        ],
+        note: "Undated · A4 + US Letter · 15 pages",
+      });
+    }
+    resetPages(s);
   },
   free: (s, o) => {
     if (o?.cover !== false) {

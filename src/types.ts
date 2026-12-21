@@ -24,7 +24,15 @@ export interface Env {
 }
 
 export type SupportedCurrency = 'USD' | 'EUR' | 'GBP';
-export type PdfKind = 'weekly' | 'daily' | 'habit' | 'home' | 'budget' | 'bundle' | 'free';
+export type PdfKind =
+  | 'weekly'
+  | 'daily'
+  | 'habit'
+  | 'home'
+  | 'budget'
+  | 'reset'
+  | 'bundle'
+  | 'free';
 export type FulfillmentType = 'digital' | 'print_and_digital';
 export type AiProvider =
   | 'gemini'
@@ -51,6 +59,8 @@ export interface Product {
   includes: string[];
   goodFor: string[];
   pdf: PdfKind;
+  /** Draft products are wired for PDF generation but hidden from the storefront. */
+  draft?: boolean;
 }
 
 export interface CartItemInput {
