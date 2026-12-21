@@ -107,6 +107,7 @@
     }
 
     renderCatalog();
+    highlightProductFromPath();
     updateCartBadge();
     refreshShippingEstimate();
     loadActivityFeed();
@@ -188,7 +189,7 @@
         const cmpCents = cmpUsd ? convertCents(cmpUsd) : null;
         const badgeClass = p.kind === 'bundle' ? 'clay' : p.bestseller ? 'sage' : '';
         return `
-          <article class="product-card">
+          <article class="product-card" data-product-slug="${escapeHtml(p.slug)}">
             <div class="product-thumb">
               <img src="${escapeHtml(p.imageUrl)}" alt="${escapeHtml(p.name)}" loading="lazy" />
               ${p.badge ? `<span class="product-badge ${badgeClass}">${escapeHtml(p.badge)}</span>` : ''}
@@ -216,6 +217,27 @@
         `;
       })
       .join('');
+  }
+
+  function highlightProductFromPath() {
+    const m = window.location.pathname.match(/^\/product\/([^/]+)\/?$/);
+    if (!m) return;
+    const slug = decodeURIComponent(m[1]);
+    const cards = document.querySelectorAll('.product-card');
+    let target = null;
+    cards.forEach((c) => {
+      if (c.dataset.productSlug === slug) target = c;
+    });
+    if (!target) return;
+    // ensure the shop section is visible
+    const shop = document.getElementById('shop');
+    if (shop) shop.scrollIntoView({ behavior: 'auto', block: 'start' });
+    setTimeout(() => {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.classList.add('product-card-highlight');
+    }, 50);
+    setTimeout(() => target.classList.remove('product-card-highlight'), 4500);
+    track('product_view', slug, { source: 'product_url' });
   }
 
   function addToCart(slug, openDrawer = true) {

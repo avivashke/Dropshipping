@@ -81,26 +81,26 @@ async function main() {
 
   const pinsJson = JSON.parse(readFileSync('public/pins/pins.json', 'utf8'));
   const gentlePinRows = (Array.isArray(pinsJson) ? pinsJson : []).filter((p) => p.product === 'gentle-weekly-reset').length;
-  if (gentlePinRows === 0) pass('static: pins.json has 0 gentle rows', String(gentlePinRows));
-  else fail('static: pins.json has 0 gentle rows', String(gentlePinRows));
+  if (gentlePinRows === 4) pass('static: pins.json has 4 gentle rows', String(gentlePinRows));
+  else fail('static: pins.json has 4 gentle rows', String(gentlePinRows));
 
   const indexHtml = readFileSync('public/index.html', 'utf8');
   const gentleIndexCount = (indexHtml.match(/gentle-weekly-reset/g) || []).length;
-  if (gentleIndexCount === 0) pass('static: index.html has 0 gentle references', String(gentleIndexCount));
-  else fail('static: index.html has 0 gentle references', String(gentleIndexCount));
+  if (gentleIndexCount >= 1) pass('static: index.html has gentle references', String(gentleIndexCount));
+  else fail('static: index.html has gentle references', String(gentleIndexCount));
 
   const pinterestSrc = readFileSync('src/services/pinterest.ts', 'utf8');
-  if (!pinterestSrc.includes("'gentle-weekly-reset'")) {
-    pass('static: PRODUCT_BOARDS has no gentle entry');
+  if (pinterestSrc.includes("'gentle-weekly-reset'")) {
+    pass('static: PRODUCT_BOARDS has gentle entry');
   } else {
-    fail('static: PRODUCT_BOARDS has no gentle entry');
+    fail('static: PRODUCT_BOARDS has gentle entry');
   }
 
   const catalogSrc = readFileSync('src/services/catalog.ts', 'utf8');
-  if (catalogSrc.includes("slug: 'gentle-weekly-reset'") && catalogSrc.includes('draft: true')) {
-    pass('static: Gentle catalog entry has draft: true');
+  if (catalogSrc.includes("slug: 'gentle-weekly-reset'") && !catalogSrc.includes('draft: true')) {
+    pass('static: Gentle catalog entry is live (no draft: true)');
   } else {
-    fail('static: Gentle catalog entry has draft: true');
+    fail('static: Gentle catalog entry is live (no draft: true)');
   }
 
   // --- 2. start wrangler dev ---
@@ -182,10 +182,10 @@ async function main() {
   // catalog excludes gentle
   const cat = await fetch(`${BASE}/api/catalog`).then((r) => r.json());
   const catSlugs = (cat.products || []).map((p) => p.slug);
-  if (!catSlugs.includes('gentle-weekly-reset')) {
-    pass('runtime: /api/catalog excludes gentle', `live products=${catSlugs.length}`);
+  if (catSlugs.includes('gentle-weekly-reset')) {
+    pass('runtime: /api/catalog includes gentle', `live products=${catSlugs.length}`);
   } else {
-    fail('runtime: /api/catalog excludes gentle');
+    fail('runtime: /api/catalog includes gentle');
   }
 
   // Gentle active=0 in D1
@@ -197,8 +197,8 @@ async function main() {
   } catch (e) {
     gentleActive = `err: ${e.message}`;
   }
-  if (gentleActive === '0') pass('runtime: Gentle active=0 in D1');
-  else fail('runtime: Gentle active=0 in D1', String(gentleActive));
+  if (gentleActive === '1') pass('runtime: Gentle active=1 in D1');
+  else fail('runtime: Gentle active=1 in D1', String(gentleActive));
 
   // cleanup created drafts
   for (const id of ids) {
