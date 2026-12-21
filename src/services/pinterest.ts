@@ -22,6 +22,7 @@ interface SeedPinItem {
   description: string;
   board: string;
   link: string;
+  alt?: string;
 }
 
 export interface PinterestTokenRow {
@@ -42,6 +43,7 @@ export interface PinterestQueueRow {
   description: string;
   image_path: string;
   link_url: string;
+  alt_text: string | null;
   status: string;
   pinterest_pin_id: string | null;
   error_message: string | null;
@@ -331,8 +333,8 @@ export async function seedPinterestQueue(env: Env, origin?: string): Promise<{ i
     statements.push(
       env.DB.prepare(
         `INSERT OR IGNORE INTO pinterest_queue (
-          id, pin_key, product_slug, board_name, title, description, image_path, link_url, status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'queued')`
+          id, pin_key, product_slug, board_name, title, description, image_path, link_url, alt_text, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued')`
       ).bind(
         id,
         pinKey,
@@ -341,7 +343,8 @@ export async function seedPinterestQueue(env: Env, origin?: string): Promise<{ i
         pin.title.slice(0, 100),
         pin.description.slice(0, 800),
         pin.file,
-        linkUrl
+        linkUrl,
+        (pin.alt || pin.title).slice(0, 500)
       )
     );
   }
@@ -380,8 +383,8 @@ async function generateFreshAiPinIntoQueue(env: Env, baseUrl: string): Promise<P
 
   await env.DB.prepare(
     `INSERT INTO pinterest_queue (
-      id, pin_key, product_slug, board_name, title, description, image_path, link_url, status
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'queued')`
+      id, pin_key, product_slug, board_name, title, description, image_path, link_url, alt_text, status
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued')`
   )
     .bind(
       id,
@@ -391,7 +394,8 @@ async function generateFreshAiPinIntoQueue(env: Env, baseUrl: string): Promise<P
       kit.headline.slice(0, 100),
       kit.ads.pinterestPin.slice(0, 800),
       randomPin.file,
-      linkUrl
+      linkUrl,
+      (randomPin.alt || kit.headline).slice(0, 500)
     )
     .run();
 
@@ -450,7 +454,7 @@ export async function publishNextQueuedPin(
         title: nextPin.title.slice(0, 100),
         description: nextPin.description.slice(0, 800),
         link: nextPin.link_url,
-        alt_text: nextPin.title.slice(0, 500),
+        alt_text: (nextPin.alt_text || nextPin.title).slice(0, 500),
         media_source: {
           source_type: 'image_url',
           url: imageUrl,
