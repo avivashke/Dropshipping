@@ -18,7 +18,7 @@ Purpose: What to watch in the first 24 hours and 7 days after Aviv approves laun
 - [ ] `/api/catalog` returns gentle at priceUsdCents 1200 / compareAtUsdCents 1800 / printAddonUsdCents 1400 / pageCount 15.
 - [ ] `/product/gentle-weekly-reset` returns 200.
 - [ ] Local D1: `SELECT COUNT(*) FROM marketing_drafts WHERE status='published'` = 0; `SELECT COUNT(*) FROM orders` = 0.
-- [ ] Typecheck exit 0; regression 31/31 PASS.
+- [ ] Typecheck exit 0; regression 33/33 PASS.
 
 ## 1. Data sources (where to read)
 

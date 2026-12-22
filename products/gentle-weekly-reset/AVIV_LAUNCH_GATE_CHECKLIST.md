@@ -11,7 +11,7 @@ Local doc only. No publish, deploy, merge, push, spend, or account creation has 
   - Checkout dry-run total (digital, USD, 1 unit, no promo): amountCents=1200 ($12.00). PDF download returned HTTP 200.
   - Trust copy: "30-day money-back · Instant A4 + Letter PDF · Secure PayPal checkout" on product card + quick view. FAQ visible with footer link.
   - Marketing drafts: published count = 0 (local D1). No capture, no email send, no real charge.
-- Typecheck: exit 0. Regression: 31/31 PASS. Dry-run: 62 assets / 1157.26 KiB.
+- Typecheck: exit 0. Regression: 33/33 PASS. Dry-run: 62 assets / 1158.10 KiB.
 
 ## Gate 1 — Confirm $12 launch price intended
 
@@ -28,7 +28,7 @@ Local doc only. No publish, deploy, merge, push, spend, or account creation has 
 ## Gate 3 — Publish steps (only after Gates 1 and 2)
 
 1. Confirm working tree clean on the approved branch.
-2. Run `npm run typecheck` (expect exit 0) and `npm run test:regression:draft-only` (expect 31/31 PASS).
+2. Run `npm run typecheck` (expect exit 0) and `npm run test:regression:draft-only` (expect 33/33 PASS).
 3. Run `npm run dry-run` (expect 62 assets) — no deploy yet.
 4. Apply any pending migrations to remote D1 (`npm run db:migrate:remote`) if not already applied.
 5. Set gentle active=1 on remote (already done at 6f68aa4); verify `SELECT active FROM products WHERE slug='gentle-weekly-reset'` returns 1.
@@ -51,4 +51,4 @@ Local doc only. No publish, deploy, merge, push, spend, or account creation has 
 - published count = 0 (local D1, marketing_drafts).
 - No capture performed; no email sent; no real charge.
 - All checkout activity was demo mode on localhost only; test order deleted.
-- Regression: 31/31 PASS. Typecheck: exit 0. Dry-run: 62 assets / 1157.26 KiB.
+- Regression: 33/33 PASS. Typecheck: exit 0. Dry-run: 62 assets / 1158.10 KiB.
