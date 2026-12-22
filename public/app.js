@@ -204,6 +204,7 @@
                 </div>
                 <span class="page-count">${p.pageCount} pages · A4 &amp; Letter</span>
               </div>
+              <p class="product-trust">30-day money-back · Instant A4 + Letter PDF · Secure PayPal checkout</p>
               <div class="product-actions">
                 <button type="button" class="btn btn-primary btn-sm" data-add-slug="${escapeHtml(p.slug)}">
                   Add to Cart
@@ -496,10 +497,13 @@
     const digitalPrice = formatMoney(convertCents(p.priceUsdCents));
     const printPrice = formatMoney(convertCents(p.priceUsdCents + p.printAddonUsdCents));
 
+    const savePct = p.compareAtUsdCents && p.compareAtUsdCents > p.priceUsdCents
+      ? Math.round((1 - p.priceUsdCents / p.compareAtUsdCents) * 100)
+      : null;
     body.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:14px">
         <div>
-          <p class="eyebrow" style="margin-bottom:4px">${p.pageCount} Pages · Undated A4 &amp; US Letter</p>
+          <p class="eyebrow" style="margin-bottom:4px">${p.pageCount} Pages · Undated A4 &amp; US Letter${savePct ? ` · Save ${savePct}%` : ''}</p>
           <h3 style="font-size:24px">${escapeHtml(p.name)}</h3>
         </div>
         <button type="button" id="qv-close" class="btn btn-ghost btn-sm">Close</button>
@@ -512,6 +516,7 @@
           ${p.includes.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}
         </ul>
       </div>
+      <p class="product-trust" style="margin-bottom:14px">30-day money-back · Instant A4 + Letter PDF · Secure PayPal checkout</p>
       <div style="display:flex;flex-wrap:wrap;gap:10px;padding-top:14px;border-top:1px solid var(--border)">
         <button type="button" class="btn btn-primary" id="qv-add-digital">Add Digital PDF (${digitalPrice})</button>
         <button type="button" class="btn btn-clay" id="qv-add-printed">Add Printed + PDF (${printPrice})</button>

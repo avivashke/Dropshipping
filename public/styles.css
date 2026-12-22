@@ -662,6 +662,13 @@ p {
   gap: 8px;
 }
 
+.product-trust {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  margin: 0 0 12px;
+  line-height: 1.4;
+}
+
 /* Bundle Banner */
 .bundle-banner {
   margin-top: 34px;

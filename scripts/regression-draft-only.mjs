@@ -103,6 +103,33 @@ async function main() {
     fail('static: Gentle catalog entry is live (no draft: true)');
   }
 
+  // --- 1b. conversion audit static checks ---
+  if (indexHtml.includes('id="faq"') && indexHtml.includes('Do the planners work outside the US?')) {
+    pass('static: index.html has visible FAQ section');
+  } else {
+    fail('static: index.html has visible FAQ section');
+  }
+
+  const appSrc = readFileSync('public/app.js', 'utf8');
+  if (appSrc.includes('product-trust') && appSrc.includes('30-day money-back')) {
+    pass('static: product card trust copy present');
+  } else {
+    fail('static: product card trust copy present');
+  }
+
+  const stylesSrc = readFileSync('public/styles.css', 'utf8');
+  if (stylesSrc.includes('.product-trust')) {
+    pass('static: .product-trust CSS present');
+  } else {
+    fail('static: .product-trust CSS present');
+  }
+
+  if (indexHtml.includes('href="#faq"')) {
+    pass('static: footer links to FAQ');
+  } else {
+    fail('static: footer links to FAQ');
+  }
+
   // --- 2. start wrangler dev ---
   console.log('\nStarting wrangler dev on port', PORT, '...');
   devProc = spawn('npx', ['wrangler', 'dev', '--port', String(PORT)], { stdio: ['ignore', 'pipe', 'pipe'], shell: true });
@@ -199,6 +226,33 @@ async function main() {
   }
   if (gentleActive === '1') pass('runtime: Gentle active=1 in D1');
   else fail('runtime: Gentle active=1 in D1', String(gentleActive));
+
+  // conversion audit: /product/:slug serves storefront (no 404)
+  for (const slug of ['gentle-weekly-reset', 'weekly-reset-planner']) {
+    try {
+      const r = await fetch(`${BASE}/product/${slug}`);
+      const text = await r.text();
+      if (r.status === 200 && /Quietfold/i.test(text)) {
+        pass(`runtime: /product/${slug} returns 200 storefront`, `status=${r.status}`);
+      } else {
+        fail(`runtime: /product/${slug} returns 200 storefront`, `status=${r.status}`);
+      }
+    } catch (e) {
+      fail(`runtime: /product/${slug} returns 200 storefront`, String(e));
+    }
+  }
+  // conversion audit: FAQ visible in served index
+  try {
+    const r = await fetch(`${BASE}/`);
+    const text = await r.text();
+    if (r.status === 200 && text.includes('Do the planners work outside the US?')) {
+      pass('runtime: served storefront includes FAQ content');
+    } else {
+      fail('runtime: served storefront includes FAQ content', `status=${r.status}`);
+    }
+  } catch (e) {
+    fail('runtime: served storefront includes FAQ content', String(e));
+  }
 
   // cleanup created drafts
   for (const id of ids) {
