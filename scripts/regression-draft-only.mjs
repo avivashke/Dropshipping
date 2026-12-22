@@ -130,6 +130,31 @@ async function main() {
     fail('static: footer links to FAQ');
   }
 
+  // --- 1c. pre-launch consistency audit static checks ---
+  const llmsTxt = readFileSync('public/llms.txt', 'utf8');
+  if (llmsTxt.includes('The Gentle Weekly Reset Kit — 15 pages — $12.00 (compare $18.00)')) {
+    pass('static: llms.txt lists gentle live at $12.00');
+  } else {
+    fail('static: llms.txt lists gentle live at $12.00');
+  }
+  if (!llmsTxt.includes('not yet available for purchase')) {
+    pass('static: llms.txt no longer marks gentle as draft');
+  } else {
+    fail('static: llms.txt no longer marks gentle as draft');
+  }
+
+  if (indexHtml.includes('The Gentle Weekly Reset Kit') && indexHtml.includes('position": 8')) {
+    pass('static: index.html JSON-LD includes gentle entry');
+  } else {
+    fail('static: index.html JSON-LD includes gentle entry');
+  }
+
+  if (appSrc.includes('Math.round((1 - p.priceUsdCents / p.compareAtUsdCents) * 100)')) {
+    pass('static: quick-view savings % formula present');
+  } else {
+    fail('static: quick-view savings % formula present');
+  }
+
   // --- 2. start wrangler dev ---
   console.log('\nStarting wrangler dev on port', PORT, '...');
   devProc = spawn('npx', ['wrangler', 'dev', '--port', String(PORT)], { stdio: ['ignore', 'pipe', 'pipe'], shell: true });
@@ -213,6 +238,26 @@ async function main() {
     pass('runtime: /api/catalog includes gentle', `live products=${catSlugs.length}`);
   } else {
     fail('runtime: /api/catalog includes gentle');
+  }
+
+  // pre-launch consistency: gentle price values agree
+  const gentleProd = (cat.products || []).find((p) => p.slug === 'gentle-weekly-reset');
+  const priceOk =
+    gentleProd &&
+    gentleProd.priceUsdCents === 1200 &&
+    gentleProd.compareAtUsdCents === 1800 &&
+    gentleProd.printAddonUsdCents === 1400 &&
+    gentleProd.pageCount === 15;
+  if (priceOk) {
+    pass('runtime: gentle catalog price 1200/1800/1400, 15 pages', `price=${gentleProd.priceUsdCents}`);
+  } else {
+    fail('runtime: gentle catalog price 1200/1800/1400, 15 pages', JSON.stringify(gentleProd));
+  }
+  // savings % math: 1 - 1200/1800 = 33%
+  if (gentleProd) {
+    const savePct = Math.round((1 - gentleProd.priceUsdCents / gentleProd.compareAtUsdCents) * 100);
+    if (savePct === 33) pass('runtime: gentle savings % = 33', String(savePct));
+    else fail('runtime: gentle savings % = 33', String(savePct));
   }
 
   // Gentle active=0 in D1
