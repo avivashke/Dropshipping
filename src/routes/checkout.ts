@@ -312,35 +312,52 @@ checkoutRoutes.post('/checkout', async (c) => {
 
     // LIVE / SANDBOX PAYPAL CHECKOUT ORDERS V2 (Visa / Mastercard + PayPal)
     if (paypalConfigured && c.env.PAYPAL_CLIENT_ID && c.env.PAYPAL_CLIENT_SECRET) {
-      const pp = await createPayPalOrder({
-        clientId: c.env.PAYPAL_CLIENT_ID,
-        clientSecret: c.env.PAYPAL_CLIENT_SECRET,
-        env: paypalEnv,
-        orderId,
-        brandName: c.env.APP_NAME || 'Quietfold',
-        description: `Quietfold Order ${orderId} — ${itemsSummary}`,
-        fulfillmentType,
-        amountCents: priced.amountCents,
-        currency,
-        returnUrl: `${origin}/api/paypal/return?order=${encodeURIComponent(orderId)}`,
-        cancelUrl: `${origin}/?checkout=canceled&order=${encodeURIComponent(orderId)}`,
-      });
+      try {
+        const pp = await createPayPalOrder({
+          clientId: c.env.PAYPAL_CLIENT_ID,
+          clientSecret: c.env.PAYPAL_CLIENT_SECRET,
+          env: paypalEnv,
+          orderId,
+          brandName: c.env.APP_NAME || 'Quietfold',
+          description: `Quietfold Order ${orderId} — ${itemsSummary}`,
+          fulfillmentType,
+          amountCents: priced.amountCents,
+          currency,
+          returnUrl: `${origin}/api/paypal/return?order=${encodeURIComponent(orderId)}`,
+          cancelUrl: `${origin}/?checkout=canceled&order=${encodeURIComponent(orderId)}`,
+        });
 
-      await c.env.DB.prepare(
-        `UPDATE orders SET paypal_order_id = ?, updated_at = datetime('now') WHERE id = ?`
-      )
-        .bind(pp.paypalOrderId, orderId)
-        .run();
+        await c.env.DB.prepare(
+          `UPDATE orders SET paypal_order_id = ?, updated_at = datetime('now') WHERE id = ?`
+        )
+          .bind(pp.paypalOrderId, orderId)
+          .run();
 
-      return c.json({
-        mode: 'paypal',
-        paypalEnv,
-        orderId,
-        paypalOrderId: pp.paypalOrderId,
-        checkoutUrl: pp.approveUrl,
-        amountCents: priced.amountCents,
-        currency,
-      });
+        return c.json({
+          mode: 'paypal',
+          paypalEnv,
+          orderId,
+          paypalOrderId: pp.paypalOrderId,
+          checkoutUrl: pp.approveUrl,
+          amountCents: priced.amountCents,
+          currency,
+        });
+      } catch (err) {
+        // Roll back the pending order so a failed PayPal start does not leave
+        // an orphaned pending row that confuses order lookup / reporting.
+        await c.env.DB.prepare('DELETE FROM order_items WHERE order_id = ?')
+          .bind(orderId)
+          .run()
+          .catch(() => {});
+        await c.env.DB.prepare('DELETE FROM orders WHERE id = ?')
+          .bind(orderId)
+          .run()
+          .catch(() => {});
+        return c.json(
+          { error: err instanceof Error ? err.message : 'Unable to start PayPal checkout.' },
+          400
+        );
+      }
     }
 
     // AUTOMATIC DEMO MODE (when PAYPAL_CLIENT_ID / PAYPAL_CLIENT_SECRET are not configured yet)
