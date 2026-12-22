@@ -232,10 +232,16 @@
     // ensure the shop section is visible
     const shop = document.getElementById('shop');
     if (shop) shop.scrollIntoView({ behavior: 'auto', block: 'start' });
-    setTimeout(() => {
+    const doHighlight = () => {
       target.scrollIntoView({ behavior: 'smooth', block: 'center' });
       target.classList.add('product-card-highlight');
-    }, 50);
+    };
+    // Wait for layout/paint so scrollIntoView lands on the right spot (mobile + desktop).
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => requestAnimationFrame(doHighlight));
+    } else {
+      setTimeout(doHighlight, 100);
+    }
     setTimeout(() => target.classList.remove('product-card-highlight'), 4500);
     track('product_view', slug, { source: 'product_url' });
   }

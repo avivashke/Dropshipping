@@ -1252,6 +1252,26 @@ p {
 }
 
 @media (max-width: 520px) {
+  .header-inner {
+    gap: 4px;
+  }
+  .brand-name {
+    font-size: 17px;
+  }
+  .header-actions {
+    gap: 4px;
+  }
+  .currency-select {
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+  .cart-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .cart-label {
+    display: none;
+  }
   .whatsapp-fab span {
     display: none;
   }
