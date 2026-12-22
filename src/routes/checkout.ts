@@ -16,6 +16,13 @@ import { sendOrderConfirmationEmails } from '../services/email';
 
 export const checkoutRoutes = new Hono<{ Bindings: Env }>();
 
+async function rollbackPendingOrder(db: D1Database, orderId: string): Promise<void> {
+  // Remove a pending order and its line items so a failed checkout start,
+  // including a mid-batch write failure, does not leave an orphaned row.
+  await db.prepare('DELETE FROM order_items WHERE order_id = ?').bind(orderId).run().catch(() => {});
+  await db.prepare('DELETE FROM orders WHERE id = ?').bind(orderId).run().catch(() => {});
+}
+
 async function upsertCustomer(
   db: D1Database,
   params: {
@@ -153,6 +160,8 @@ async function markOrderPaidAndNotify(
 }
 
 checkoutRoutes.post('/checkout', async (c) => {
+  let rollbackOrderId: string | null = null;
+  let committed = false;
   try {
     const body = (await c.req.json()) as {
       items?: CartItemInput[];
@@ -269,6 +278,8 @@ checkoutRoutes.post('/checkout', async (c) => {
       )
       .run();
 
+    rollbackOrderId = orderId;
+
     // Persist normalized order_items rows in D1
     const itemStatements: D1PreparedStatement[] = priced.items.map((item) => {
       const itemId = `oi_${crypto.randomUUID().replace(/-/g, '').slice(0, 14)}`;
@@ -333,6 +344,7 @@ checkoutRoutes.post('/checkout', async (c) => {
           .bind(pp.paypalOrderId, orderId)
           .run();
 
+        committed = true;
         return c.json({
           mode: 'paypal',
           paypalEnv,
@@ -343,16 +355,9 @@ checkoutRoutes.post('/checkout', async (c) => {
           currency,
         });
       } catch (err) {
-        // Roll back the pending order so a failed PayPal start does not leave
-        // an orphaned pending row that confuses order lookup / reporting.
-        await c.env.DB.prepare('DELETE FROM order_items WHERE order_id = ?')
-          .bind(orderId)
-          .run()
-          .catch(() => {});
-        await c.env.DB.prepare('DELETE FROM orders WHERE id = ?')
-          .bind(orderId)
-          .run()
-          .catch(() => {});
+        // Roll back the pending order (and its line items) so a failed PayPal
+        // start or a mid-batch write does not leave an orphaned pending row.
+        await rollbackPendingOrder(c.env.DB, orderId);
         return c.json(
           { error: err instanceof Error ? err.message : 'Unable to start PayPal checkout.' },
           400
@@ -399,6 +404,7 @@ checkoutRoutes.post('/checkout', async (c) => {
       }).catch(() => {})
     );
 
+    committed = true;
     return c.json({
       mode: 'demo',
       orderId,
@@ -411,6 +417,11 @@ checkoutRoutes.post('/checkout', async (c) => {
         'Demo checkout completed (PayPal Live credentials not set yet). Your real A4 & US Letter PDFs are ready immediately.',
     });
   } catch (err) {
+    // Roll back any pending order created during this request if it was not
+    // committed (covers mid-batch and other mid-flow failures).
+    if (rollbackOrderId && !committed) {
+      await rollbackPendingOrder(c.env.DB, rollbackOrderId).catch(() => {});
+    }
     return c.json(
       { error: err instanceof Error ? err.message : 'Unable to start checkout.' },
       400

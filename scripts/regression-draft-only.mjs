@@ -155,6 +155,19 @@ async function main() {
     fail('static: quick-view savings % formula present');
   }
 
+  // --- 1d. checkout rollback path static checks ---
+  const checkoutSrc = readFileSync('src/routes/checkout.ts', 'utf8');
+  if (checkoutSrc.includes('async function rollbackPendingOrder') && checkoutSrc.includes('await rollbackPendingOrder(c.env.DB, orderId)')) {
+    pass('static: checkout has rollbackPendingOrder helper and uses it');
+  } else {
+    fail('static: checkout has rollbackPendingOrder helper and uses it');
+  }
+  if (checkoutSrc.includes('let committed = false') && checkoutSrc.includes('if (rollbackOrderId && !committed)')) {
+    pass('static: checkout rolls back uncommitted pending orders');
+  } else {
+    fail('static: checkout rolls back uncommitted pending orders');
+  }
+
   // --- 2. start wrangler dev ---
   console.log('\nStarting wrangler dev on port', PORT, '...');
   devProc = spawn('npx', ['wrangler', 'dev', '--port', String(PORT)], { stdio: ['ignore', 'pipe', 'pipe'], shell: true });
