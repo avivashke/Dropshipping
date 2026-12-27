@@ -107,6 +107,7 @@
     }
 
     renderCatalog();
+    syncFreeShipLabels();
     highlightProductFromPath();
     updateCartBadge();
     refreshShippingEstimate();
@@ -130,7 +131,7 @@
         returnBanner.textContent = 'Checkout was canceled before payment. Your items are still saved in your cart whenever you are ready.';
       } else if (checkoutStatus === 'error') {
         returnBanner.className = 'alert-error';
-        returnBanner.textContent = 'We could not verify the payment capture. Please check your order below or contact us on WhatsApp.';
+        returnBanner.textContent = 'We could not verify the payment capture. Please check your order below or contact us via the Live Chat on this page.';
       } else if (checkoutStatus === 'pending') {
         returnBanner.className = 'alert-success';
         returnBanner.textContent = 'Your payment is pending confirmation. Refresh your Order ID shortly for download links.';
@@ -156,6 +157,31 @@
       : p.compareAtUsdCents;
   }
 
+  // The Complete Collection's real saving depends on the selected edition
+  // (digital $39/$66 = 41%, printed $61/$88 = 31%) — always compute it live.
+  function collectionSavePct() {
+    const bundle = state.products.find((p) => p.slug === 'complete-collection');
+    if (!bundle || !bundle.compareAtUsdCents) return null;
+    const unit = unitPriceUsd(bundle);
+    const cmp = comparePriceUsd(bundle);
+    if (!cmp || cmp <= unit) return null;
+    return Math.round((1 - unit / cmp) * 100);
+  }
+
+  // Free print-shipping thresholds are per-zone in the shipping config
+  // (US/UK/EU/CA/AU $45, IL $50, ROW $55). Keep every on-page label in sync
+  // with the visitor's zone so the banner never disagrees with the estimator.
+  function syncFreeShipLabels() {
+    if (!state.shippingZones.length) return;
+    const country = document.getElementById('shipping-country-select')?.value || 'US';
+    const zone = state.shippingZones.find((z) => z.code === country) || state.shippingZones[0];
+    if (!zone) return;
+    const label = formatMoney(convertCents(zone.freeThresholdUsdCents));
+    document.querySelectorAll('.free-ship-amount').forEach((el) => {
+      el.textContent = label;
+    });
+  }
+
   function renderCatalog() {
     const grid = document.getElementById('product-grid');
     if (!grid) return;
@@ -173,6 +199,13 @@
       if (bc && bundle.compareAtUsdCents) {
         bc.textContent = formatMoney(convertCents(comparePriceUsd(bundle)));
       }
+      const savePct = collectionSavePct();
+      if (savePct) {
+        const heroSave = document.getElementById('hero-bundle-save');
+        if (heroSave) heroSave.textContent = `${savePct}%`;
+        const bannerSave = document.getElementById('bundle-banner-save');
+        if (bannerSave) bannerSave.textContent = `Save ${savePct}%`;
+      }
     }
 
     const paid = state.products.filter((p) => p.kind !== 'free');
@@ -188,11 +221,27 @@
         const cmpUsd = comparePriceUsd(p);
         const cmpCents = cmpUsd ? convertCents(cmpUsd) : null;
         const badgeClass = p.kind === 'bundle' ? 'clay' : p.bestseller ? 'sage' : '';
+        // A "Save N%" badge is only true for the edition it was computed in — recompute per edition.
+        const badgeText =
+          p.badge && /^Save \d+%$/.test(p.badge) && cmpUsd
+            ? `Save ${Math.round((1 - unitPriceUsd(p) / cmpUsd) * 100)}%`
+            : p.badge;
+        const isPrint = p.category === 'print';
+        const metaText = isPrint
+          ? p.slug === 'reset-wall-framed'
+            ? 'Framed poster · Ready to hang'
+            : p.kind === 'bundle'
+              ? 'Set of 3 posters · Unframed'
+              : 'Poster print · Unframed'
+          : `${p.pageCount} ${p.pageCount === 1 ? 'page' : 'pages'} · A4 &amp; Letter`;
+        const trustText = isPrint
+          ? '30-day money-back · Printed &amp; shipped to your door · Secure PayPal checkout'
+          : '30-day money-back · Instant A4 + Letter PDF · Secure PayPal checkout';
         return `
           <article class="product-card" data-product-slug="${escapeHtml(p.slug)}">
             <div class="product-thumb">
               <img src="${escapeHtml(p.imageUrl)}" alt="${escapeHtml(p.name)}" loading="lazy" />
-              ${p.badge ? `<span class="product-badge ${badgeClass}">${escapeHtml(p.badge)}</span>` : ''}
+              ${badgeText ? `<span class="product-badge ${badgeClass}">${escapeHtml(badgeText)}</span>` : ''}
             </div>
             <div class="product-body">
               <h3 class="product-title">${escapeHtml(p.name)}</h3>
@@ -202,9 +251,9 @@
                   <span class="price-now">${formatMoney(priceCents)}</span>
                   ${cmpCents ? `<span class="price-compare">${formatMoney(cmpCents)}</span>` : ''}
                 </div>
-                <span class="page-count">${p.pageCount} pages · A4 &amp; Letter</span>
+                <span class="page-count">${metaText}</span>
               </div>
-              <p class="product-trust">30-day money-back · Instant A4 + Letter PDF · Secure PayPal checkout</p>
+              <p class="product-trust">${trustText}</p>
               <div class="product-actions">
                 <button type="button" class="btn btn-primary btn-sm" data-add-slug="${escapeHtml(p.slug)}">
                   Add to Cart
@@ -366,7 +415,7 @@
         <div style="text-align:center;padding:30px 10px">
           <p style="font-weight:600;color:var(--ink);margin-bottom:6px">Your cart is empty</p>
           <p class="meta-text" style="margin-bottom:16px">Add any planner to download instantly or ship worldwide.</p>
-          <button type="button" class="btn btn-primary btn-sm" data-add-slug="complete-collection">Add Complete Collection (Save 41%)</button>
+          <button type="button" class="btn btn-primary btn-sm" data-add-slug="complete-collection">Add Complete Collection${collectionSavePct() ? ` (Save ${collectionSavePct()}%)` : ''}</button>
         </div>
       `;
       checkoutForm?.classList.add('hidden');
@@ -395,7 +444,7 @@
         if (totals.hasBundle || totals.totalUnits >= 2) {
           progressFill.style.width = '100%';
           progressText.textContent = totals.hasBundle
-            ? 'Maximum Savings Unlocked: Complete Collection (41% off)!'
+            ? `Maximum Savings Unlocked: Complete Collection${collectionSavePct() ? ` (${collectionSavePct()}% off)` : ''}!`
             : 'Unlocked: Automatic 15% Multi-Planner Bundle Discount!';
         } else {
           progressFill.style.width = '50%';
@@ -411,7 +460,7 @@
           <img src="${escapeHtml(i.product.imageUrl)}" alt="${escapeHtml(i.product.name)}" />
           <div>
             <div style="font-weight:600;color:var(--ink);font-size:14.5px">${escapeHtml(i.product.name)}</div>
-            <div class="meta-text" style="font-size:12.5px">${state.edition === 'print_and_digital' ? 'Printed & Bound + PDF' : 'Instant A4 + Letter PDF'}</div>
+            <div class="meta-text" style="font-size:12.5px">${i.product.category === 'print' ? 'Poster print · Shipped to your door' : state.edition === 'print_and_digital' ? 'Printed & Bound + PDF' : 'Instant A4 + Letter PDF'}</div>
             <div class="qty-control" style="margin-top:6px">
               <button type="button" data-qty-dec="${escapeHtml(i.product.slug)}" aria-label="Decrease">−</button>
               <span class="mono" style="font-size:13px">${i.qty}</span>
@@ -500,10 +549,11 @@
     const savePct = p.compareAtUsdCents && p.compareAtUsdCents > p.priceUsdCents
       ? Math.round((1 - p.priceUsdCents / p.compareAtUsdCents) * 100)
       : null;
+    const isPrint = p.category === 'print';
     body.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:14px">
         <div>
-          <p class="eyebrow" style="margin-bottom:4px">${p.pageCount} Pages · Undated A4 &amp; US Letter${savePct ? ` · Save ${savePct}%` : ''}</p>
+          <p class="eyebrow" style="margin-bottom:4px">${isPrint ? 'Poster Print · The Reset Wall Collection' : `${p.pageCount} Pages · Undated A4 &amp; US Letter`}${savePct ? ` · Save ${savePct}%` : ''}</p>
           <h3 style="font-size:24px">${escapeHtml(p.name)}</h3>
         </div>
         <button type="button" id="qv-close" class="btn btn-ghost btn-sm">Close</button>
@@ -516,10 +566,12 @@
           ${p.includes.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}
         </ul>
       </div>
-      <p class="product-trust" style="margin-bottom:14px">30-day money-back · Instant A4 + Letter PDF · Secure PayPal checkout</p>
+      <p class="product-trust" style="margin-bottom:14px">${isPrint ? '30-day money-back · Printed &amp; shipped to your door · Secure PayPal checkout' : '30-day money-back · Instant A4 + Letter PDF · Secure PayPal checkout'}</p>
       <div style="display:flex;flex-wrap:wrap;gap:10px;padding-top:14px;border-top:1px solid var(--border)">
-        <button type="button" class="btn btn-primary" id="qv-add-digital">Add Digital PDF (${digitalPrice})</button>
-        <button type="button" class="btn btn-clay" id="qv-add-printed">Add Printed + PDF (${printPrice})</button>
+        ${isPrint
+          ? `<button type="button" class="btn btn-primary" id="qv-add-print">Add to Cart (${digitalPrice})</button>`
+          : `<button type="button" class="btn btn-primary" id="qv-add-digital">Add Digital PDF (${digitalPrice})</button>
+        <button type="button" class="btn btn-clay" id="qv-add-printed">Add Printed + PDF (${printPrice})</button>`}
       </div>
     `;
 
@@ -534,6 +586,10 @@
     document.getElementById('qv-add-printed')?.addEventListener('click', () => {
       state.edition = 'print_and_digital';
       syncEditionUI();
+      modal.classList.add('hidden');
+      addToCart(p.slug, true);
+    });
+    document.getElementById('qv-add-print')?.addEventListener('click', () => {
       modal.classList.add('hidden');
       addToCart(p.slug, true);
     });
@@ -593,6 +649,12 @@
       const res = await fetch('/api/activity');
       const data = await res.json();
       const list = (data.activity || []).slice(0, 8);
+      // Honest social proof only: with no real orders yet, hide the section entirely.
+      const section = document.getElementById('activity-section');
+      if (section && list.length === 0) {
+        section.classList.add('hidden');
+        return;
+      }
       box.innerHTML = list
         .map(
           (a) => `
@@ -766,6 +828,7 @@
     state.currency = e.target.value;
     localStorage.setItem(CURRENCY_KEY, state.currency);
     renderCatalog();
+    syncFreeShipLabels();
     renderCartDrawer();
     refreshShippingEstimate();
     track('click', `currency_${state.currency}`);
@@ -783,7 +846,10 @@
   document.getElementById('hero-bundle-btn')?.addEventListener('click', () => addToCart('complete-collection', true));
   document.getElementById('bundle-banner-cta')?.addEventListener('click', () => addToCart('complete-collection', true));
 
-  document.getElementById('shipping-country-select')?.addEventListener('change', refreshShippingEstimate);
+  document.getElementById('shipping-country-select')?.addEventListener('change', () => {
+    syncFreeShipLabels();
+    refreshShippingEstimate();
+  });
   document.getElementById('shipping-mode-select')?.addEventListener('change', refreshShippingEstimate);
   document.getElementById('est-switch-printed-btn')?.addEventListener('click', () => {
     state.edition = 'print_and_digital';

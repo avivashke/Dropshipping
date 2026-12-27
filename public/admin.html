@@ -601,7 +601,7 @@
           });
           input.value = '';
           if (res.warning) showToast(res.warning, true);
-          else showToast(`Pinterest connected as @${res.username || 'account'} and 28 pins queued!`);
+          else showToast(`Pinterest connected as @${res.username || 'account'} and the pin queue is seeded!`);
           await loadPinterestStatus();
         } catch (err) {
           showToast(err.message, true);
@@ -697,7 +697,7 @@
 
       const urlParams = new URLSearchParams(window.location.search);
       if (urlParams.get('pinterest') === 'connected') {
-        showToast(`Pinterest account ${urlParams.get('user') ? '@' + urlParams.get('user') : ''} connected & 28 pins queued!`);
+        showToast(`Pinterest account ${urlParams.get('user') ? '@' + urlParams.get('user') : ''} connected & the pin queue is seeded!`);
       } else if (urlParams.get('pinterest') === 'error') {
         showToast(`Pinterest connection error: ${urlParams.get('reason') || 'unknown'}`, true);
       }

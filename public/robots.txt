@@ -37,5 +37,5 @@ Allow: /
 User-agent: Bytespider
 Allow: /
 
-Sitemap: https://quietfold.avivashke95.workers.dev/sitemap.xml
-Host: quietfold.avivashke95.workers.dev
+Sitemap: https://quietfold.org/sitemap.xml
+Host: quietfold.org

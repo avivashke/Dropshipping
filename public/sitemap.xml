@@ -2,29 +2,29 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
-    <loc>https://quietfold.avivashke95.workers.dev/</loc>
+    <loc>https://quietfold.org/</loc>
     <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://quietfold.avivashke95.workers.dev/images/hero.jpg</image:loc>
+      <image:loc>https://quietfold.org/images/hero.jpg</image:loc>
       <image:title>Quietfold calm undated printable planners</image:title>
     </image:image>
   </url>
   <url>
-    <loc>https://quietfold.avivashke95.workers.dev/terms</loc>
+    <loc>https://quietfold.org/terms</loc>
     <lastmod>2026-12-21</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://quietfold.avivashke95.workers.dev/privacy</loc>
+    <loc>https://quietfold.org/privacy</loc>
     <lastmod>2026-12-21</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://quietfold.avivashke95.workers.dev/refunds</loc>
+    <loc>https://quietfold.org/refunds</loc>
     <lastmod>2026-12-21</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>

@@ -33,11 +33,11 @@ Undated printable planners and home systems. Every product ships as A4 + US Lett
 
 ## Key pages
 
-- Storefront: https://quietfold.avivashke95.workers.dev/
-- Free 2-page sample: https://quietfold.avivashke95.workers.dev/#freebie
-- Shipping estimator: https://quietfold.avivashke95.workers.dev/#shipping
-- My orders / downloads: https://quietfold.avivashke95.workers.dev/#orders
-- Contact: https://quietfold.avivashke95.workers.dev/#contact
+- Storefront: https://quietfold.org/
+- Free 2-page sample: https://quietfold.org/#freebie
+- Shipping estimator: https://quietfold.org/#shipping
+- My orders / downloads: https://quietfold.org/#orders
+- Contact: https://quietfold.org/#contact
 
 ## Company
 

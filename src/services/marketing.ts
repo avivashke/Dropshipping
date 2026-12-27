@@ -156,7 +156,7 @@ export async function generateMarketingDrafts(
   if (!draftOnly) {
     throw new Error('generateMarketingDrafts is draft-only; publishing is not allowed.');
   }
-  const origin = (options?.origin || env.APP_URL || 'https://quietfold.avivashke95.workers.dev').replace(/\/+$/, '');
+  const origin = (options?.origin || env.APP_URL || 'https://quietfold.org').replace(/\/+$/, '');
   const channels = (options?.channels || ['pinterest', 'instagram', 'seo']).filter((c) => VALID_CHANNELS.has(c));
   const products =
     options?.productSlug

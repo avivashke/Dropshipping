@@ -14,6 +14,14 @@ const PRODUCT_BOARDS: Record<string, string> = {
   'complete-collection': 'Quietfold Minimalist Planner Bundles',
   'reset-checklist': 'Free Printable Checklists & Reset Guides',
   'gentle-weekly-reset': 'Gentle Home Reset & Cleaning Routines',
+  'reset-wall-01': 'The Reset Wall — Calm Wall Art',
+  'reset-wall-02': 'The Reset Wall — Calm Wall Art',
+  'reset-wall-03': 'The Reset Wall — Calm Wall Art',
+  'reset-wall-04': 'The Reset Wall — Calm Wall Art',
+  'reset-wall-05': 'The Reset Wall — Calm Wall Art',
+  'reset-wall-06': 'The Reset Wall — Calm Wall Art',
+  'reset-wall-set': 'Gallery Wall Sets — The Reset Wall',
+  'reset-wall-framed': 'Framed Prints — The Reset Wall',
 };
 
 interface SeedPinItem {
@@ -24,6 +32,8 @@ interface SeedPinItem {
   board: string;
   link: string;
   alt?: string;
+  /** Optional explicit queue key — required when several pins share one image file. */
+  key?: string;
 }
 
 export interface PinterestTokenRow {
@@ -321,14 +331,23 @@ export async function ensurePinterestBoard(env: Env, boardName: string): Promise
 }
 
 export async function seedPinterestQueue(env: Env, origin?: string): Promise<{ inserted: number; total: number }> {
-  const baseUrl = (origin || env.APP_URL || 'https://quietfold.avivashke95.workers.dev').replace(/\/+$/, '');
+  const baseUrl = (origin || env.APP_URL || 'https://quietfold.org').replace(/\/+$/, '');
   const list = (pinsData as SeedPinItem[]) || [];
 
   const statements: D1PreparedStatement[] = [];
   for (const pin of list) {
-    const pinKey = pin.file.replace(/^\/pins\//, '').replace(/\.png$/i, '');
-    const boardName = PRODUCT_BOARDS[pin.product] || 'Quietfold Printable Planners';
-    const linkUrl = `${baseUrl}/?utm_source=pinterest&utm_medium=organic&utm_campaign=${encodeURIComponent(pin.product)}#shop`;
+    const pinKey = pin.key || pin.file.replace(/^\/pins\//, '').replace(/\.png$/i, '');
+    const boardName = PRODUCT_BOARDS[pin.product] || pin.board || 'Quietfold Printable Planners';
+    // Prefer the per-pin link (origin rewritten to the canonical base URL); fall back to the shop anchor.
+    let linkUrl = `${baseUrl}/?utm_source=pinterest&utm_medium=organic&utm_campaign=${encodeURIComponent(pin.product)}#shop`;
+    if (pin.link) {
+      try {
+        const u = new URL(pin.link);
+        linkUrl = `${baseUrl}${u.pathname}${u.search}${u.hash}`;
+      } catch {
+        // keep the fallback link
+      }
+    }
     const id = `pin_${crypto.randomUUID().replace(/-/g, '').slice(0, 14)}`;
 
     statements.push(
@@ -423,9 +442,9 @@ export async function publishNextQueuedPin(
     };
   }
 
-  const baseUrl = (origin || env.APP_URL || 'https://quietfold.avivashke95.workers.dev').replace(/\/+$/, '');
+  const baseUrl = (origin || env.APP_URL || 'https://quietfold.org').replace(/\/+$/, '');
 
-  // Auto-seed the 28 pre-made Quietfold pins on first run
+  // Auto-seed the pre-made Quietfold pins on first run
   const totalRow = await env.DB.prepare('SELECT COUNT(*) as cnt FROM pinterest_queue').first<{ cnt: number }>();
   if (Number(totalRow?.cnt || 0) === 0) {
     await seedPinterestQueue(env, baseUrl);

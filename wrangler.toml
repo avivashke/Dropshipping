@@ -24,7 +24,7 @@ database_id = "33d711ee-9c99-4553-a083-eca9b3b2d430"
 
 [vars]
 APP_NAME = "Quietfold"
-APP_URL = "https://quietfold.avivashke95.workers.dev"
+APP_URL = "https://quietfold.org"
 DEFAULT_CURRENCY = "USD"
 PAYPAL_ENV = "live"
 OWNER_EMAIL = "avivashke95@gmail.com"

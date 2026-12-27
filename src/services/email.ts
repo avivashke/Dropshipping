@@ -176,7 +176,7 @@ export async function buildAndSendDailyDigest(env: Env): Promise<{
   summary: Record<string, unknown>;
 }> {
   const ownerEmail = env.OWNER_EMAIL || 'avivashke95@gmail.com';
-  const appUrl = (env.APP_URL || 'https://quietfold.avivashke95.workers.dev').replace(/\/+$/, '');
+  const appUrl = (env.APP_URL || 'https://quietfold.org').replace(/\/+$/, '');
 
   const [eventCounts, topCountries, topClicks, recentOrders, recentContacts, recentAi] =
     await Promise.all([

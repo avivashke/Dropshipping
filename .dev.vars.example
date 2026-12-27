@@ -18,3 +18,9 @@ OWNER_EMAIL=avivashke95@gmail.com
 # Admin Dashboard (/admin) & Signed PDF Downloads
 ADMIN_SECRET=change-me-to-a-strong-admin-password
 DOWNLOAD_SECRET=change-me-to-at-least-24-random-chars
+
+# Pinterest Auto-Marketing (local dev only — production uses wrangler secret put)
+PINTEREST_CLIENT_ID=
+PINTEREST_CLIENT_SECRET=
+PINTEREST_ACCESS_TOKEN=
+PINTEREST_REFRESH_TOKEN=
