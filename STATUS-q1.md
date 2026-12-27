@@ -4,7 +4,28 @@ Owner direction (27 Dec 11:29 IST): "for QuietFold too, do everything that's
 needed" — free work proceeds; payment items are listed for the owner, not done.
 Q1b (Freebuff) produced no commits and no status file; this file supersedes it.
 
-## Shipped in this pass (deployed via GitHub Actions on push to main)
+## Deploy status — READ FIRST (updated 27 Dec 11:52 IST)
+
+All code below is committed to GitHub main (commit 916cb676) and verified
+locally (typecheck + 33/33 regression + local D1 migration test), but it is
+**NOT live yet**: the repo's GitHub Actions deploy job has been failing since
+at least 22 Dec (check-runs for the previous head 60c2f70 and for 916cb676
+both fail in ~14s at the setup-node step, workflow line 21 `cache: npm`).
+The live site was evidently deployed by another route in the Windows era.
+
+- The one-line fix (remove `cache: npm` from .github/workflows/deploy.yml) is
+  already applied in the ASUS working copy (~/quietfold-work) but cannot be
+  pushed through the GitHub connector — the API rejects workflow-file
+  changes (403, missing workflow scope).
+- Unblock (either one, both are on the owner's 12:30 credentials checklist):
+  1. GitHub SSH key on the ASUS → `git push` from ~/quietfold-work (carries
+     the workflow fix AND the 9 staged binary images), or
+  2. Cloudflare API token → `npx wrangler d1 migrations apply quietfold-db
+     --remote && npx wrangler deploy` from ~/quietfold-work on the ASUS.
+- Until then the live site still serves the previous build (verified
+  27 Dec 11:47 IST: old robots.txt, old pins.json, seed activity rows live).
+
+## Shipped in this pass (committed to main; goes live when the deploy unblocks)
 
 1. **Canonical domain** — every public reference now points to
    https://quietfold.org: index.html canonical + JSON-LD, robots.txt
@@ -69,8 +90,9 @@ Q1b (Freebuff) produced no commits and no status file; this file supersedes it.
   (local Worker + D1 with all migrations incl. 0008 applied).
 - Migration 0008 verified against a local D1: seed activity rows = 0;
   reset-wall-04/05/06 present at $29 with active=0.
-- Live-site checks after deploy: see the handoff report (catalog API,
-  homepage HTML, /api/activity, robots/sitemap).
+- Live-site checks are PENDING the deploy unblock above; the pre-deploy live
+  state was re-verified as a customer on 27 Dec 11:47 IST (catalog, activity
+  feed, robots, pins all still on the previous build).
 
 ## Pending / blocked (not code problems)
 - **Binary images** (public/pins/reset-wall-01..06.png,
